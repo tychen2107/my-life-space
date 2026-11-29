@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.5</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.7</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -387,7 +387,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 #fxrecords .fx-records-toolbar{align-items:center;gap:.4rem .65rem}
 .fx-records-balance{font-size:.875rem;font-weight:700;color:var(--muted);min-width:0;overflow-wrap:anywhere}
 </style></head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.5 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.7 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -2305,6 +2305,14 @@ if(!localStorage.getItem('fx_fund_backup_notice_v2')){setTimeout(()=>{alert('建
   const d=document.createElement('dialog');d.style.cssText='width:min(92vw,480px);max-height:90vh;overflow:auto;border:1px solid #ddd;border-radius:18px;padding:18px;color:inherit;background:var(--card,#fff)';
   d.innerHTML='<form method="dialog"><h3>修改外幣交易</h3><label>交易類型</label><select name="kind"><option value="buy">買入</option><option value="sell">賣出</option><option value="transfer_in">轉入</option><option value="spend">轉出</option><option value="interest">利息</option></select><label for="editFxRocDate">日期（民國）</label><input id="editFxRocDate" name="date" type="text" class="roc-date" inputmode="numeric" placeholder="民國年／月／日，例如 115/11/08" required><label>外幣金額</label><input name="amount" type="number" step="any" min="0" required><div data-cost><div data-edit-exclude hidden><label><input name="excludeCost" type="checkbox" style="width:auto"> 不納入投入成本</label></div><div data-edit-conversion><label for="editFxCalcMode">換算方式</label><select id="editFxCalcMode" name="calcMode"><option value="rate">輸入匯率，算台幣金額</option><option value="twd">輸入台幣金額，算匯率</option></select><div data-edit-twd hidden><label for="editFxTwd">台幣金額（未含費用）</label><input id="editFxTwd" name="twd" type="number" inputmode="decimal" min="0" step="any"></div><label>成交／原始成本匯率</label><input name="rate" type="number" step="any" min="0"></div><div data-edit-debit hidden><label for="editFxDebitMode">轉出扣款來源</label><select id="editFxDebitMode" name="debitMode"></select><div hidden><label for="editFxDebitExcluded">從不納入成本扣的金額</label><input id="editFxDebitExcluded" name="debitExcludedAmount" type="number" min="0" step="any" inputmode="decimal"></div></div><p class="mini-note" data-edit-fx-preview aria-live="polite"></p><label>費用（TWD）</label><input name="fee" class="fee-entry" type="number" step="any" min="0"></div><div data-recipient><label>轉帳來源／對象（選填）</label><input name="recipient"></div><label>備註</label><textarea name="note"></textarea><div class="actions"><button type="button" data-cancel>取消</button><button class="primary" type="submit">儲存</button></div></form>';
   document.body.append(d);const f=d.querySelector('form'),e=f.elements;
+  if(canCorrectFxCost(t)){
+   const supplement=document.createElement('button');
+   supplement.type='button';
+   supplement.className='secondary';
+   supplement.textContent=t.excludeFromCost?'補登成本':'更正成本';
+   supplement.onclick=()=>{d.close();openFxCostCorrection(t);};
+   f.querySelector('.actions').prepend(supplement);
+  }
   e.debitMode.innerHTML=fxDebitSourceOptions;
   e.debitMode.value=t.fxDebitSource||'proportional';
   e.debitExcludedAmount.value=t.fxDebitSource==='mixed'?t.excludedDebitAmount:'';
@@ -2730,7 +2738,199 @@ function reconcileLinkedPayouts(){
  state.fxTrades=state.fxTrades.filter(t=>!t.payoutParentId||active.has(t.id));
 }
 
-function persistLedger(){
+function canCorrectFxCost(trade){
+ return trade.type==='buy'&&num(trade.amount)>0&&(!trade.excludeFromCost||trade.transferIn)&&
+  !trade.transferPairId&&!trade.sourceFundTradeId&&!trade.insuranceProjectId&&
+  !trade.sourceTravelExpenseId&&!trade.travelCashSettlementId&&!trade.payoutParentId&&
+  !['fundTrades','insuranceTrades','travelExpenses','travelCashSettlements'].some(key=>
+   (state[key]||[]).some(row=>row.linkedFxTradeId===trade.id));
+}
+
+function replayFxCost(tradeId,twd,feeOverride){
+ const original=state;
+ const next=clone(original);
+ const byId=new Map(next.fxTrades.map(trade=>[trade.id,trade]));
+ const target=byId.get(tradeId);
+ if(!target||!canCorrectFxCost(target))throw Error('找不到可更正成本的買入或轉入紀錄。');
+ const fee=feeOverride??num(target.fee);
+ if(!Number.isFinite(twd)||!Number.isFinite(fee)||fee<0||twd<fee)
+  throw Error('請確認台幣金額與手續費。');
+ const purchaseRate=(twd-fee)/num(target.amount);
+ if((!target.transferIn||target.excludeFromCost)&&purchaseRate<=0)
+  throw Error('請輸入大於零的購入金額或成本匯率。');
+ const ordered=original.fxTrades.slice().sort(sortTrade);
+ const before={...original,fxTrades:[]};
+ const paidFunds=new Set();
+ const fundByFx=new Map(next.fundTrades.filter(row=>row.linkedFxTradeId).map(row=>[row.linkedFxTradeId,row]));
+ const pairedIncoming=new Map(next.fxTrades.filter(row=>row.transferPairId&&row.transferIn).map(row=>[row.transferPairId,row]));
+ const affected=new Set();
+ const mark=trade=>affected.add(trade.id);
+ const stop=(trade,reason)=>{throw Error(dateDisplay(trade.date)+' '+fxName(trade.projectId)+'：'+reason);};
+ const positionChanged=(left,right)=>['cost','excludedQty','incomeQty'].some(key=>Math.abs(left[key]-right[key])>1e-7);
+ const fundTrade=trade=>fundByFx.get(trade.id);
+ const changes=[];
+ next.fxTrades=[];
+ try{
+  for(const saved of ordered){
+   const trade=byId.get(saved.id);
+   if(trade.id===tradeId){
+    Object.assign(trade,{excludeFromCost:false,rate:purchaseRate,rateSnapshot:purchaseRate,fee,costBasisPending:false});
+    mark(trade);
+   }else if(affected.size){
+    const fund=fundTrade(trade);
+    if(trade.type==='buy'){
+     if(fund?.type==='sell'&&paidFunds.has(fund.projectId)){
+      if(!fund.splitLinkedPayout)stop(trade,'這筆贖回是舊格式，無法安全重算承接成本。');
+      state=next;
+      const basis=fundTwdBasis(fund.projectId,fund);
+      if(basis.rate===null)stop(trade,'基金贖回有尚未確認的本金成本。');
+      Object.assign(trade,{rate:basis.rate,rateSnapshot:basis.rate||null,excludedTransferAmount:num(trade.amount)*basis.excludedFraction,costBasisPending:false});
+      Object.assign(fund,{linkedFxRate:basis.rate,linkedFxCostPending:false});
+      mark(trade);
+     }
+    }else if(trade.type!=='interest'){
+     state=before;
+     const previous=fxCalc(trade.projectId);
+     state=next;
+     const current=fxCalc(trade.projectId);
+     if(positionChanged(previous,current)){
+      const amount=num(trade.amount);
+      const explicit=Boolean(trade.fxDebitSource||trade.debitExcluded||num(trade.excludedDebitAmount)>0);
+      const originalExcluded=trade.debitExcluded?amount:num(trade.excludedDebitAmount);
+      // Preserve the specified split where possible. A portion whose excluded balance
+      // was reclassified as cost-bearing must now come from the included balance.
+      const excluded=explicit?Math.min(originalExcluded,current.excludedQty):0;
+      const mode=explicit?(excluded<=1e-8?'included':amount-excluded<=1e-8?'excluded':'mixed'):'proportional';
+      if(fund&&(fund.type==='buy_lump'||fund.type==='buy_regular')){
+       const principal=num(fund.amount??fund.cashAmount), fee=num(fund.fee);
+       if(Math.abs(principal+fee-amount)>1e-6)stop(trade,'基金扣款與申購金額不一致。');
+       const part=Math.min(principal,excluded);
+       const included=amount-part;
+       if(included>current.includedQty+1e-8||(included>1e-8&&current.avg<=0))
+        stop(trade,'重算後申購本金或手續費無法從指定來源扣除。');
+       const linkedRate=amount>0?included*current.avg/amount:0;
+       Object.assign(trade,{debitExcluded:included<=1e-8,excludedDebitAmount:part,includedDebitRate:current.avg,
+        rate:linkedRate,rateSnapshot:linkedRate||null,costBasisPending:false});
+       Object.assign(fund,{excludedFundPrincipal:part,fundedFromExcluded:part>=principal-1e-8,
+        linkedFxRate:linkedRate,linkedFxCostPending:false});
+       paidFunds.add(fund.projectId);
+       mark(trade);
+      }else if(isLinkedCostDebit(trade)||fund||next.insuranceTrades.some(row=>row.linkedFxTradeId===trade.id)||
+               next.travelExpenses.some(row=>row.linkedFxTradeId===trade.id)||
+               next.travelCashSettlements.some(row=>row.linkedFxTradeId===trade.id)){
+       stop(trade,'這筆連動保險或旅遊扣款需另行核對，本次尚未儲存。');
+      }else if(trade.transferPairId){
+       const incoming=pairedIncoming.get(trade.transferPairId);
+       if(!trade.transferOut||!incoming||next.fxTrades.includes(incoming)||Math.abs(num(incoming.amount)-amount)>1e-8||
+          !setFxTransferSource(trade,incoming,current,mode,excluded))
+        stop(trade,'轉帳配對或扣款來源需要核對。');
+       mark(trade);mark(incoming);
+      }else{
+       if(!setFxDebitSource(trade,current,mode,excluded))stop(trade,'重算後可用餘額不足。');
+       mark(trade);
+      }
+     }
+    }
+   }
+   before.fxTrades.push(saved);
+   next.fxTrades.push(trade);
+  }
+  next.fxTrades=original.fxTrades.map(trade=>byId.get(trade.id));
+  state=next;
+  for(const project of next.fxProjects){
+   const after=fxCalc(project.id);
+   if(!validFxLedger(project.id)||after.invalidExcludedDebit)
+    throw Error(project.name+' 重算後有一筆餘額不足，這次補登已取消。');
+   state=original;
+   const prior=fxCalc(project.id);
+   state=next;
+   if(positionChanged(prior,after)||Math.abs(prior.realized-after.realized)>1e-7){
+    const avg=position=>position.includedQty>1e-8?rate(position.avg,project.currency):'—';
+    changes.push(project.name+'：台幣成本 '+money(prior.cost)+' → '+money(after.cost)+'，平均成本匯率 '+avg(prior)+' → '+avg(after)+(Math.abs(prior.realized-after.realized)>1e-7?'，已實現損益 '+money(prior.realized)+' → '+money(after.realized):''));
+   }
+  }
+  const breakdown=[];
+  for(const old of ordered){
+   if(old.id===tradeId||!affected.has(old.id))continue;
+   const trade=byId.get(old.id);
+   const fund=fundTrade(trade);
+   if(!fund&&!trade.transferPairId)continue;
+   const purchaseCost=row=>num(row.amount)*num(row.rate);
+   const cost=row=>row.type==='spend'&&row.transferPairId?num(row.costBasisTwd):purchaseCost(row);
+   const name=fund?fundName(fund.projectId):fxName(trade.projectId);
+   const type=fund?.type==='sell'?'基金贖回':fund?'基金申購':trade.transferOut?'帳本轉出':'帳本轉入';
+   breakdown.push(dateDisplay(trade.date)+' '+name+' '+type+'，台幣成本 '+money(cost(old))+' → '+money(cost(trade)));
+  }
+  return {next,affected:affected.size,funds:paidFunds.size,changes,breakdown,purchaseRate};
+ }finally{
+  state=original;
+ }
+}
+
+function confirmFxCostReplay(title,lines,breakdown){
+ const dialog=document.createElement('dialog');
+ dialog.className='record-editor';
+ dialog.setAttribute('aria-label',title);
+ dialog.innerHTML=`<form method="dialog">
+  <h3>${esc(title)}</h3>
+  ${lines.map(line=>`<p>${esc(line)}</p>`).join('')}
+  ${breakdown.length?`<details><summary>查看連動交易（${breakdown.length} 筆）</summary><ul>${breakdown.map(line=>`<li>${esc(line)}</li>`).join('')}</ul></details>`:''}
+  <div class="actions"><button value="cancel" class="secondary">返回</button><button value="save" class="primary">確認儲存</button></div>
+ </form>`;
+ document.body.append(dialog);
+ return new Promise(resolve=>{
+  dialog.onclose=()=>{
+   resolve(dialog.returnValue==='save');
+   dialog.remove();
+  };
+  dialog.showModal();
+ });
+}
+
+function openFxCostCorrection(trade){
+ const title=trade.excludeFromCost?'補登成本':'更正成本';
+ const originalRate=num(trade.rate), originalFee=num(trade.fee);
+ const originalAmount=num(trade.amount)*originalRate;
+ const originalCost=trade.excludeFromCost?0:originalAmount+originalFee;
+ showRecordEditor(title,[
+  editLabel('外幣帳本',fxName(trade.projectId)),
+  editLabel('原交易日期',dateDisplay(trade.date)),
+  editLabel('外幣金額',moneyCur(fxCurrency(trade.projectId),trade.amount)),
+  editField('輸入方式','成本輸入方式','amount','text',[['amount','輸入台幣金額'],['rate','輸入成本匯率']]),
+  editNumber('台幣金額','台幣金額（未含費用）',trade.excludeFromCost?'':Number(originalAmount.toFixed(8))),
+  editNumber('成本匯率','成本匯率',trade.excludeFromCost?'':originalRate),
+  editNumber('手續費','手續費（台幣）',originalFee),
+ ],async read=>{
+  const byRate=read('輸入方式')==='rate';
+  const raw=read(byRate?'成本匯率':'台幣金額');
+  const fee=Number(read('手續費'));
+  if(raw.trim()===''){alert('請輸入台幣金額或成本匯率。');return false;}
+  const amount=byRate?Number(raw)*num(trade.amount):Number(raw);
+  const twd=amount+fee;
+  const original=state, originalScope=scope;
+  let preview;
+  try{preview=replayFxCost(trade.id,twd,fee)}
+  catch(error){alert(error.message);return false}
+  const lines=[
+   '台幣總成本 '+money(originalCost)+' → '+money(twd)+'（含手續費）',
+   '成本匯率 '+(trade.excludeFromCost?'—':originalRate.toFixed(8))+' → '+preview.purchaseRate.toFixed(8),
+   '手續費 '+money(originalFee)+' → '+money(fee),
+   '將更新 '+preview.affected+' 筆外幣紀錄，涉及 '+preview.funds+' 本基金帳本。',
+   ...preview.changes,
+   '日期、外幣收付金額和備註會保留。'
+  ];
+  if(!await confirmFxCostReplay(title+'預覽',lines,preview.breakdown))return false;
+  if(state!==original||scope!==originalScope){alert('預覽期間帳本已更新，請重新預覽。');return false;}
+  state=preview.next;
+  return await persistLedger(true);
+ },{collection:'fxTrades',record:trade,update:(find,hide)=>{
+  const byRate=find('輸入方式').value==='rate';
+  hide('台幣金額',byRate);
+  hide('成本匯率',!byRate);
+ }});
+}
+
+function persistLedger(costReplay=false){
  if(!record||switching||destructiveOperation){if(record)refreshLedger(record.snapshot);return Promise.resolve(false);}
  let snapshot;
  try{
@@ -2758,7 +2958,7 @@ function persistLedger(){
     }
    }
   }
-  if(!importingLedger&&snapshot.data.fxTrades.some(row=>row.transferOut&&row.transferPairId&&oldRows.has(row.id)&&changed.some(entry=>entry.projectId===row.projectId&&sortTrade(entry,row)<0))){
+  if(!importingLedger&&!costReplay&&snapshot.data.fxTrades.some(row=>row.transferOut&&row.transferPairId&&oldRows.has(row.id)&&changed.some(entry=>entry.projectId===row.projectId&&sortTrade(entry,row)<0))){
    throw Error('這項變更會影響後續帳本間轉帳的成本，請先處理後續轉帳配對');
   }
  }catch(error){
