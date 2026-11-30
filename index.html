@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.9</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.10</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -387,7 +387,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 #fxrecords .fx-records-toolbar{align-items:center;gap:.4rem .65rem}
 .fx-records-balance{font-size:.875rem;font-weight:700;color:var(--muted);min-width:0;overflow-wrap:anywhere}
 </style></head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.9 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.10 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -1496,8 +1496,8 @@ document.getElementById('addInsuranceProject').onclick=()=>{let company=ipCompan
 function refreshInsuranceFxPreview(){
  let p=state.insuranceProjects.find(x=>x.id===itProject.value),el=document.getElementById('itFxRatePreview');if(!el)return;
  if(!p||p.currency==='TWD'){el.textContent='';return}
- let premium=itType.value==='premium',linked=premium&&itSource.value==='fx',fxp=state.fxProjects.find(x=>x.id===itFx.value),r=linked&&fxp?fxLinkedRate(fxp.id,dateValue(itDate),Date.now()):num(itRate.value),amount=num(itAmount.value),fee=num(itFee.value),feeForeign=itFeeCurrency.value==='POLICY'?fee:0,feeTwd=itFeeCurrency.value==='TWD'?fee:0;
- if(linked){let est=amount>0&&r>0?money(amount*r+feeForeign*r+feeTwd):'待輸入金額';el.textContent=fxp?(r>0?'連動平均成本匯率：'+rate(r,p.currency)+'｜預估台幣成本：'+est:'此日期尚無可用平均成本，請確認外幣交易紀錄'):'請選擇相同幣別的外幣帳本';}
+ let premium=itType.value==='premium',linked=premium&&itSource.value==='fx',fxp=state.fxProjects.find(x=>x.id===itFx.value),r=linked?(fxp?fxLinkedRate(fxp.id,dateValue(itDate),Date.now()):0):num(itRate.value),amount=num(itAmount.value),fee=num(itFee.value),feeForeign=itFeeCurrency.value==='POLICY'?fee:0,feeTwd=itFeeCurrency.value==='TWD'?fee:0;
+ if(linked){itRate.value=rateFieldValue(r,p.currency);let est=amount>0&&r>0?money(amount*r+feeForeign*r+feeTwd):'待輸入金額';el.textContent=fxp?(r>0?'連動平均成本匯率：'+rate(r,p.currency)+'｜預估台幣成本：'+est:'此日期尚無可用平均成本，請確認外幣交易紀錄'):'請選擇相同幣別的外幣帳本';}
  else if(premium){let actual=num(itActual.value),effective=actual>0&&amount>0?actual/amount:r;el.textContent=(effective>0?'目前換算匯率：'+rate(effective,p.currency)+'｜預估台幣成本：'+(actual>0?money(actual+feeForeign*effective+feeTwd):amount>0?money(amount*effective+feeForeign*effective+feeTwd):'待輸入金額'):'請輸入實際換匯匯率或實際台幣成本');}
  else if(itFx.value&&p.currency!=='TWD'){el.textContent=itType.value==='survival'?'生存金只增加外幣餘額，不增加台幣購入成本。':'解約本金承接保單原始成本，超過本金的部分只增加外幣餘額。';}
  else{let avg=insuranceCalc(p.id).avgRate,converted=p.currency==='TWD'?num(itAmount.value):num(itAmount.value)*avg,fxp=state.fxProjects.find(x=>x.id===itFx.value);el.textContent=(p.currency==='TWD'?'台幣入帳：'+money(converted):avg>0?'依保單平均匯率 '+rate(avg,p.currency)+'｜折合台幣 '+money(converted):'尚無保單平均匯率，暫無法換算台幣')+(fxp?'｜存入外幣帳本：'+fxp.name:'');}
@@ -1512,9 +1512,9 @@ function refreshInsuranceAmountDefault(){
  itAmount.value=itType.value==='premium'&&premium>0?String(premium):'';
 }
 document.getElementById('itType').onchange=()=>{refreshInsuranceAmountDefault();let premium=itType.value==='premium',p=state.insuranceProjects.find(x=>x.id===itProject.value),isTwd=p?.currency==='TWD';itRate.readOnly=premium&&itSource.value==='fx';itAmountLabel.textContent=premium?'保費金額（原幣）':itType.value==='survival'?'生存金實際入帳（原幣）':'解約金實際入帳（原幣）';itSourceWrap.classList.toggle('hidden',!premium);itFeeWrap.classList.toggle('hidden',!premium);itFxWrap.classList.toggle('hidden',premium&&itSource.value!=='fx');itFxLabel.textContent=premium?'扣除保費的外幣帳本':'入帳至外幣帳本（選填）';document.getElementById('itRateWrap').classList.toggle('hidden',!premium||isTwd);itActualWrap.classList.toggle('hidden',!premium&&(true)||isTwd||(premium&&itSource.value==='fx'));if(!premium)itActualLabel.textContent='依保單平均投入匯率換算（自動帶入）';else itActualLabel.textContent='實際保費台幣成本（選填，直接繳費時可填）';refreshInsuranceFxPreview()};
-document.getElementById('itSource').onchange=()=>{let p=state.insuranceProjects.find(x=>x.id===itProject.value),premium=itType.value==='premium';itFxWrap.classList.toggle('hidden',premium&&itSource.value!=='fx');itActualWrap.classList.toggle('hidden',!premium||p?.currency==='TWD'||itSource.value==='fx');itRate.readOnly=itSource.value==='fx'&&premium;if(itSource.value==='fx'&&premium){let fxp=state.fxProjects.find(x=>x.id===itFx.value);itRate.value=fxp?fxLinkedRate(fxp.id,dateValue(itDate),Date.now())||'':'';}refreshInsuranceFxPreview()};
-document.getElementById('itFx').onchange=()=>{let fxp=state.fxProjects.find(x=>x.id===itFx.value);if(fxp&&itType.value==='premium'&&itSource.value==='fx')itRate.value=fxLinkedRate(fxp.id,dateValue(itDate),Date.now())||'';refreshInsuranceFxPreview()};
-document.getElementById('itDate').addEventListener('change',()=>{if(itSource.value==='fx'){let fxp=state.fxProjects.find(x=>x.id===itFx.value);if(fxp)itRate.value=fxLinkedRate(fxp.id,dateValue(itDate),Date.now())||'';}refreshInsuranceFxPreview()});
+document.getElementById('itSource').onchange=()=>{let p=state.insuranceProjects.find(x=>x.id===itProject.value),premium=itType.value==='premium';itFxWrap.classList.toggle('hidden',premium&&itSource.value!=='fx');itActualWrap.classList.toggle('hidden',!premium||p?.currency==='TWD'||itSource.value==='fx');itRate.readOnly=itSource.value==='fx'&&premium;refreshInsuranceFxPreview()};
+document.getElementById('itFx').onchange=refreshInsuranceFxPreview;
+document.getElementById('itDate').addEventListener('change',refreshInsuranceFxPreview);
 document.getElementById('itProject').onchange=()=>{refreshInsuranceAmountDefault();let p=state.insuranceProjects.find(x=>x.id===itProject.value),premium=itType.value==='premium';itCurrency.value=p?.currency||'';itRate.value=p?.currency==='TWD'?'1':'';document.getElementById('itRateWrap').classList.toggle('hidden',!premium||p?.currency==='TWD');document.getElementById('itActualWrap').classList.toggle('hidden',p?.currency==='TWD'||(premium&&itSource.value==='fx'));let feeOpt=document.getElementById('itFeeCurrency');if(feeOpt){feeOpt.options[1].text=p?.currency||'保單幣別';feeOpt.options[1].hidden=p?.currency==='TWD';if(p?.currency==='TWD')feeOpt.value='TWD'}let fx=document.getElementById('itFx');if(fx){fx.innerHTML='<option value="">請選擇外幣帳本</option>'+state.fxProjects.filter(x=>x.status!=='closed'&&p&&x.currency===p.currency).map(x=>`<option value="${x.id}">${esc(x.name)}（${esc(x.currency)}）</option>`).join('')}document.getElementById('itSource').dispatchEvent(new Event('change'));document.getElementById('itType').dispatchEvent(new Event('change'));refreshInsuranceFxPreview()};
 ['itAmount','itRate','itFee','itActual'].forEach(k=>document.getElementById(k).addEventListener('input',refreshInsuranceFxPreview));document.getElementById('itFeeCurrency').addEventListener('change',refreshInsuranceFxPreview);
 document.getElementById('addInsuranceTrade').onclick=()=>{
