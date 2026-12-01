@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.14</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.16</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -387,7 +387,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 #fxrecords .fx-records-toolbar{align-items:center;gap:.4rem .65rem}
 .fx-records-balance{font-size:.875rem;font-weight:700;color:var(--muted);min-width:0;overflow-wrap:anywhere}
 </style></head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.14 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.16 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -563,12 +563,22 @@ function fxIncomeCredit(trade){
  if(fundDividend||survival)return amount;
  return Math.min(amount-fxExcludedCredit(trade),Math.max(0,num(trade.incomeTransferAmount)));
 }
+function fxTradeCostRate(trade){
+ const savedRate=num(trade.rate);
+ if(trade.type!=='buy'||!trade.insuranceProjectId||trade.payoutParentId||trade.excludeFromCost)return savedRate;
+ const settlement=state.insuranceTrades.find(row=>row.type==='surrender'&&row.splitLinkedPayout&&row.linkedFxTradeId===trade.id);
+ if(!settlement||settlement.currency==='TWD')return savedRate;
+ const amount=num(trade.amount), proceeds=num(settlement.amount);
+ if(amount<=0||Math.abs(amount-proceeds)>1e-8)return savedRate;
+ const {principal,basis}=insuranceTwdBasis(settlement);
+ return basis>0&&proceeds<principal?basis*principal/proceeds:savedRate;
+}
 function fxCalc(pid,date='9999-12-31',created=Infinity,excludeId=''){
  let qty=0,excluded=0,income=0,cost=0,realized=0,bought=0,buyCost=0,invalidExcludedDebit=false;
  const details={};
  const trades=state.fxTrades.filter(t=>t.projectId===pid&&t.id!==excludeId&&(t.date<date||(t.date===date&&num(t.created)<=created))).sort(sortTrade);
  for(const t of trades){
-  const amount=num(t.amount),value=amount*num(t.rate),fee=num(t.fee);
+  const amount=num(t.amount),value=amount*fxTradeCostRate(t),fee=num(t.fee);
   details[t.id]=null;
   if(t.type==='interest'){qty+=amount;income+=amount;continue}
   if(t.type==='buy'){
@@ -947,7 +957,7 @@ function renderFxTrades(){
  const balance=document.getElementById('fxRecordsBalance');
  balance.hidden=!project;
  balance.textContent=project?'目前餘額 '+moneyCur(project.currency,fxCalc(pid).qty):'';
- let arr=state.fxTrades.filter(t=>!pid||t.projectId===pid).sort((a,b)=>sortTrade(b,a));let rows=arr.map(t=>{let c=fxCurrency(t.projectId),kind=t.type==='interest'?'利息':t.type==='buy'?(t.transferIn?'轉入':'買進'):t.type==='spend'?(t.transferOut?'轉出':'轉出'):'賣出',r=num(t.transferIncludedRate??(t.type==='spend'&&t.excludedDebitAmount?t.includedDebitRate:null)??(t.type==='buy'&&t.sourceFundTradeId&&fxExcludedCredit(t)>0&&num(t.amount)>fxExcludedCredit(t)?num(t.rate)*num(t.amount)/(num(t.amount)-fxExcludedCredit(t)):t.rate)),base=t.type==='interest'?0:t.type==='buy'?num(t.amount)*num(t.rate)+num(t.fee):t.type==='sell'?num(t.amount)*r-num(t.fee):t.type==='spend'?(t.costBasisTwd??(r>0?num(t.amount)*num(t.rate):null)):null;const excludedCost=t.debitExcluded||(t.type==='buy'&&t.amount>0&&fxExcludedCredit(t)>=t.amount-1e-8);const conversion=excludedCost?'不納入投入成本':t.costBasisPending?'台幣成本待確認':t.type!=='interest'&&(r>0||num(t.costBasisTwd)>0)&&base!==null?money(base):'';return {t,c,kind,r,conversion,excludedCost}});document.getElementById('fxTradeRows').innerHTML=rows.length?rows.map(({t,c,kind,r,conversion,excludedCost})=>{let sign=['interest','buy'].includes(t.type)?'+':'−';return `<tr><td>${esc(dateDisplay(t.date))}</td><td>${esc(fxName(t.projectId))}</td><td>${esc(fxCounterparty(t)||kind)}</td><td class="${sign==='+'?'positive':'negative'}"><b>${sign} ${moneyCur(c,t.amount)}</b></td><td>${isExternalFxRecord(t)&&(!t.transferIn||!r)?'—':t.costBasisPending?'待確認':r>0?rate(r,c):'—'}</td><td>${t.type==='interest'?'—':money(t.fee)}</td><td>${esc(conversion||'—')}</td><td><button class="secondary smallbtn" onclick="editFxTrade('${t.id}')">修改</button> <button class="danger smallbtn" onclick="deleteFxTrade('${t.id}')">刪除</button></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">尚無交易紀錄</td></tr>';let cards=document.getElementById('fxTradeCards');if(cards)cards.innerHTML=rows.length?rows.map(({t,c,kind,r,conversion,excludedCost})=>{let income=['interest','buy'].includes(t.type),label=kind==='買進'?'買入':kind,meta=[`匯率 ${t.costBasisPending?'待確認':r>0?rate(r,c):'—'}`,`費用 ${money(t.fee)}`],suffix=conversion?`<small class="record-amount-sub">${t.costBasisPending||excludedCost?'':'折合台幣 '}${esc(conversion)}</small>`:'';if(num(t.fee)===0)meta.pop();if(t.debitExcluded||(isExternalFxRecord(t)&&(!t.transferIn||!r)))meta=meta.slice(1);if(t.type==='interest'){meta=[];suffix=''}if(t.fxDebitSource==='included')meta.push('全從納入成本扣');if(t.fxDebitSource==='mixed')meta.push('不納入成本扣款 '+moneyCur(c,t.excludedDebitAmount));const note=fxRecordNote(t,label);
+ let arr=state.fxTrades.filter(t=>!pid||t.projectId===pid).sort((a,b)=>sortTrade(b,a));let rows=arr.map(t=>{let c=fxCurrency(t.projectId),kind=t.type==='interest'?'利息':t.type==='buy'?(t.transferIn?'轉入':'買進'):t.type==='spend'?(t.transferOut?'轉出':'轉出'):'賣出',r=num(t.transferIncludedRate??(t.type==='spend'&&t.excludedDebitAmount?t.includedDebitRate:null)??(t.type==='buy'&&t.sourceFundTradeId&&fxExcludedCredit(t)>0&&num(t.amount)>fxExcludedCredit(t)?num(t.rate)*num(t.amount)/(num(t.amount)-fxExcludedCredit(t)):fxTradeCostRate(t))),base=t.type==='interest'?0:t.type==='buy'?num(t.amount)*fxTradeCostRate(t)+num(t.fee):t.type==='sell'?num(t.amount)*r-num(t.fee):t.type==='spend'?(t.costBasisTwd??(r>0?num(t.amount)*num(t.rate):null)):null;const excludedCost=t.debitExcluded||(t.type==='buy'&&t.amount>0&&fxExcludedCredit(t)>=t.amount-1e-8);const conversion=excludedCost?'不納入投入成本':t.costBasisPending?'台幣成本待確認':t.type!=='interest'&&(r>0||num(t.costBasisTwd)>0)&&base!==null?money(base):'';return {t,c,kind,r,conversion,excludedCost}});document.getElementById('fxTradeRows').innerHTML=rows.length?rows.map(({t,c,kind,r,conversion,excludedCost})=>{let sign=['interest','buy'].includes(t.type)?'+':'−';return `<tr><td>${esc(dateDisplay(t.date))}</td><td>${esc(fxName(t.projectId))}</td><td>${esc(fxCounterparty(t)||kind)}</td><td class="${sign==='+'?'positive':'negative'}"><b>${sign} ${moneyCur(c,t.amount)}</b></td><td>${isExternalFxRecord(t)&&(!t.transferIn||!r)?'—':t.costBasisPending?'待確認':r>0?rate(r,c):'—'}</td><td>${t.type==='interest'?'—':money(t.fee)}</td><td>${esc(conversion||'—')}</td><td><button class="secondary smallbtn" onclick="editFxTrade('${t.id}')">修改</button> <button class="danger smallbtn" onclick="deleteFxTrade('${t.id}')">刪除</button></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">尚無交易紀錄</td></tr>';let cards=document.getElementById('fxTradeCards');if(cards)cards.innerHTML=rows.length?rows.map(({t,c,kind,r,conversion,excludedCost})=>{let income=['interest','buy'].includes(t.type),label=kind==='買進'?'買入':kind,meta=[`匯率 ${t.costBasisPending?'待確認':r>0?rate(r,c):'—'}`,`費用 ${money(t.fee)}`],suffix=conversion?`<small class="record-amount-sub">${t.costBasisPending||excludedCost?'':'折合台幣 '}${esc(conversion)}</small>`:'';if(num(t.fee)===0)meta.pop();if(t.debitExcluded||(isExternalFxRecord(t)&&(!t.transferIn||!r)))meta=meta.slice(1);if(t.type==='interest'){meta=[];suffix=''}if(t.fxDebitSource==='included')meta.push('全從納入成本扣');if(t.fxDebitSource==='mixed')meta.push('不納入成本扣款 '+moneyCur(c,t.excludedDebitAmount));const note=fxRecordNote(t,label);
  const actions=`<span class="detail-flow-actions"><button class="secondary smallbtn" onclick="editFxTrade('${t.id}')">修改</button><button class="danger smallbtn" onclick="deleteFxTrade('${t.id}')">刪除</button></span>`;
  const detail=`<div class="record-line1 fx-record-header"><span class="record-date">${esc(dateDisplay(t.date))}</span>${actions}</div>
  <div class="record-line2"><b class="${income?'positive':'negative'}">${income?'+':'−'} ${moneyCur(c,t.amount)}</b>${suffix}</div>
@@ -1142,6 +1152,16 @@ function refreshFxEntryCalculation(){
   const preview=document.getElementById('xtCalcResult');
   preview.textContent=[preview.textContent,fxDebitPreview(position,num(xtAmount.value),debitMode.value,debitAmount.value,currency)].filter(Boolean).join('\n');
  }
+ if(xtType.value==='sell'&&position?.originalBuyAverage>0){
+  const amount=num(xtAmount.value), saleRate=reverse?calculated:num(xtRate.value), fee=num(xtFee.value);
+  const split=fxDebitSplit(position,amount,debitMode.value,debitAmount.value);
+  if(split?.included>1e-8&&saleRate>0&&fee>=0){
+   const pnl=(saleRate-position.originalBuyAverage-fee/amount)*split.included;
+   const sign=pnl>0?'+':pnl<0?'−':'';
+   const preview=document.getElementById('xtCalcResult');
+   preview.textContent=[preview.textContent,'匯兌損益（買入均價參考） '+sign+money(Math.abs(pnl))].filter(Boolean).join('\n');
+  }
+ }
 }
 function refreshFxTransferFields(){const type=xtType.value,source=state.fxProjects.find(p=>p.id===xtProject.value),targetWrap=document.getElementById('xtTargetWrap'),recipientWrap=document.getElementById('xtRecipientWrap'),target=document.getElementById('xtTargetProject'),rateInput=document.getElementById('xtRate');targetWrap.classList.toggle('hidden',type!=='transfer');recipientWrap.classList.toggle('hidden',!['spend','transfer_in'].includes(type));if(type==='transfer')target.innerHTML='<option value="">請選擇目的帳本</option>'+state.fxProjects.filter(p=>p.status!=='closed'&&p.id!==source?.id&&p.currency===source?.currency).map(p=>`<option value="${p.id}">${esc(p.name)}（${esc(p.currency)}）</option>`).join('');if(type==='transfer'&&source){let avg=fxLinkedRate(source.id,dateValue(xtDate),Date.now());rateInput.value=rateFieldValue(avg,source.currency);rateInput.readOnly=type==='transfer';rateInput.placeholder=type==='transfer'?'依轉出帳本平均成本承接':'預設帶入當時平均成本，可調整'}else{rateInput.readOnly=false;if(type==='spend')rateInput.value=''}document.getElementById('xtRateLabel').textContent=type==='transfer'?'成本匯率（自動承接原平均成本）':['spend'].includes(type)?'轉出匯率（預設平均成本，可調整）':type==='transfer_in'?'轉入匯率（選填，TWD／外幣）':'實際成交匯率（TWD／外幣）';refreshFxEntryCalculation()}
 document.getElementById('xtDebitMode').innerHTML=fxDebitSourceOptions;
@@ -1149,7 +1169,7 @@ document.getElementById('xtDebitMode').addEventListener('change',refreshFxEntryC
 document.getElementById('xtDebitExcluded').addEventListener('input',refreshFxEntryCalculation);
 document.getElementById('xtDate').addEventListener('input',refreshFxEntryCalculation);
 document.getElementById('xtType').addEventListener('change',refreshFxTransferFields);document.getElementById('xtProject').addEventListener('change',refreshFxTransferFields);document.getElementById('xtDate').addEventListener('change',refreshFxTransferFields);
-['xtAmount','xtRate','xtTwd'].forEach(id=>document.getElementById(id).addEventListener('input',refreshFxEntryCalculation));
+['xtAmount','xtRate','xtTwd','xtFee'].forEach(id=>document.getElementById(id).addEventListener('input',refreshFxEntryCalculation));
 document.getElementById('xtExcludeCost').addEventListener('change',refreshFxEntryCalculation);
 document.getElementById('xtCalcMode').addEventListener('change',refreshFxEntryCalculation);
 document.getElementById('addFxTrade').onclick=()=>{let projectId=xtProject.value,type=xtType.value,date=dateValue(xtDate),amount=num(xtAmount.value),enteredRate=num(xtRate.value),reverse=!isExternalFxKind(type)&&!['interest','transfer'].includes(type)&&document.getElementById('xtCalcMode').value==='twd',fee=type==='interest'?0:num(xtFee.value),note=xtNote.value,recipient=document.getElementById('xtRecipient').value.trim();if(reverse){enteredRate=fxRateFromAmounts(amount,document.getElementById('xtTwd').value);if(!Number.isFinite(enteredRate))return alert('請輸入大於零的外幣金額及台幣金額（未含費用）')}if(!projectId||!date||!Number.isFinite(amount)||amount<=0||!Number.isFinite(enteredRate)||enteredRate<0||!Number.isFinite(fee)||fee<0)return alert('請確認帳本、日期、金額及費用');let source=state.fxProjects.find(p=>p.id===projectId),avg=fxAverageAt(projectId,date,Date.now()),r=type==='transfer_in'?enteredRate:type==='spend'?0:enteredRate||avg;if(['buy','sell'].includes(type)&&r<=0)return alert('請輸入有效匯率');const debitMode=document.getElementById('xtDebitMode').value,debitAmount=document.getElementById('xtDebitExcluded').value;if(type==='transfer'){let targetId=document.getElementById('xtTargetProject').value,target=state.fxProjects.find(p=>p.id===targetId);if(!target||target.currency!==source.currency||target.id===source.id)return alert('請選擇相同幣別的另一個外幣帳本');let pair=id(),created=Date.now(),position=fxCalc(projectId,date,created),out={id:id(),projectId,type:'spend',date,amount,rate:avg,rateSnapshot:avg,costBasisRate:avg,costBasisTwd:amount*avg,fee,note:(note||'帳本間轉帳')+'｜轉入：'+target.name,created,transferPairId:pair,transferOut:true,transferToId:target.id,recipient:target.name},incoming={id:id(),projectId:target.id,type:'buy',date,amount,rate:avg,rateSnapshot:avg,transferIncludedRate:position.avg,fee:fee,note:(note||'帳本間轉帳')+'｜轉出：'+source.name,created:created+1,transferPairId:pair,transferIn:true,transferFromId:source.id};if(!setFxTransferSource(out,incoming,position,debitMode,debitAmount))return alert('轉帳金額超過交易日所選來源的可用餘額，或拆分金額有誤。');state.fxTrades.push(out,incoming);if(!validFxLedger(source.id)||!validFxLedger(target.id)){state.fxTrades=state.fxTrades.filter(t=>t.transferPairId!==pair);return alert('轉帳會造成轉出或轉入帳本庫存順序異常，已取消')}}else{if(type==='interest'){r=0;fee=0}let ledgerType=type==='transfer_in'?'buy':type,trade={id:id(),projectId,type:ledgerType,date,amount,rate:r,rateSnapshot:r,fee,note,created:Date.now()};if(['spend','sell'].includes(type)&&!setFxDebitSource(trade,fxCalc(projectId,date,trade.created),debitMode,debitAmount))return alert('金額超過交易日所選來源的可用餘額，或拆分金額有誤。');if(type==='spend'){trade.transferOut=true;trade.recipient=recipient;}if(type==='transfer_in'){trade.transferIn=true;trade.excludeFromCost=Boolean(document.getElementById('xtExcludeCost').checked);trade.recipient=recipient;trade.note=note}state.fxTrades.push(trade);if(!validFxLedger(projectId)){state.fxTrades=state.fxTrades.filter(t=>t.id!==trade.id);return alert('依交易日期排序後外幣餘額不足，已取消')}}['xtAmount','xtRate','xtTwd','xtNote','xtRecipient','xtDebitExcluded'].forEach(x=>document.getElementById(x).value='');xtFee.value=0;document.getElementById('xtDebitMode').value='proportional';document.getElementById('xtExcludeCost').checked=false;refreshFxEntryCalculation();save().then(ok=>{if(ok)alert('外幣交易已儲存'+(type==='transfer'?'，已同步建立轉出及轉入紀錄':''))})};
