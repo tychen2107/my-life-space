@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.17</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.18</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -386,8 +386,28 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 </style><style>
 #fxrecords .fx-records-toolbar{align-items:center;gap:.4rem .65rem}
 .fx-records-balance{font-size:.875rem;font-weight:700;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+</style><style>
+#ledgerPrintReport{display:none}
+@media print{
+ @page{size:A4;margin:14mm}
+ html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+ body>:not(#ledgerPrintReport){display:none!important}
+ #ledgerPrintReport{display:block!important;color:#222;font:10.5pt/1.5 system-ui,sans-serif}
+ #ledgerPrintReport h1{font-size:19pt}
+ #ledgerPrintReport h2{font-size:15pt;margin:1.3em 0 .3em}
+ #ledgerPrintReport h3{font-size:12pt;margin:.8em 0 0}
+ #ledgerPrintReport h1,#ledgerPrintReport h2,#ledgerPrintReport h3{break-after:avoid}
+ #ledgerPrintReport p{margin:.25em 0 .65em;overflow-wrap:anywhere}
+ #ledgerPrintReport table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:1em}
+ #ledgerPrintReport thead{display:table-header-group}
+ #ledgerPrintReport tr{break-inside:avoid}
+ #ledgerPrintReport th,#ledgerPrintReport td{padding:4pt;text-align:left;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid #ccc}
+ #ledgerPrintReport th{position:static}
+ #ledgerPrintReport th:nth-child(-n+2){width:16%}
+ #ledgerPrintReport th:nth-child(3){width:21%}
+}
 </style></head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.17 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.18 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -488,8 +508,9 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 <div class="tablewrap"><table><thead><tr><th>日期</th><th>帳本</th><th>支出項目</th><th>付款方式</th><th>實際支出</th><th>單筆資訊</th><th>備註</th><th>操作</th></tr></thead><tbody id="travelExpenseRows"></tbody></table></div><div id="travelTradeCards" class="travel-trade-cards"></div></div></section>
 <section id="backup" class="panel"><div class="section"><h2>資料備份與還原</h2><div class="backup-tip">提醒：資料保存在目前瀏覽器本機。建議定期下載完整 JSON 備份；換手機、清除瀏覽器資料或更換瀏覽器前，請先備份。</div>
 <div class="note" style="margin:12px 0">備份檔名固定使用易辨識的英文格式 mylifespace_backup_YYYYMMDD.json，避免手機下載時中文檔名亂碼；首頁顯示標題仍預設為「亭有錢途」，可自行修改。</div>
-<p>匯入備份會取代目前全部資料與個人化設定，請先確認已另行保存現有資料。舊版 JSON 也可以匯入。</p><div class="actions"><button class="primary" id="exportJson">下載完整備份 JSON</button><button class="secondary" id="exportCsv">匯出所有交易 CSV</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer;border-radius:9px;padding:9px 13px">匯入備份<input id="importJson" type="file" accept=".json,application/json" style="display:none"></label></div><div class="note">完整 JSON 備份會包含外幣、基金、保險、旅遊資料，以及本機個人化設定。資料仍保存在各自瀏覽器，不會因分享同一網址而自動同步。本系統不會連線銀行帳戶或基金平台。</div></div></section>
+<p>匯入備份會取代目前全部資料與個人化設定，請先確認已另行保存現有資料。舊版 JSON 也可以匯入。</p><div class="actions"><button class="primary" id="exportJson">下載完整備份 JSON</button><button class="secondary" id="exportCsv">匯出所有交易 CSV</button><button class="secondary" id="exportPdf" type="button">匯出 PDF 報表</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer;border-radius:9px;padding:9px 13px">匯入備份<input id="importJson" type="file" accept=".json,application/json" style="display:none"></label></div><div class="note">PDF 報表可在列印畫面選擇「另存為 PDF」。完整 JSON 備份會包含外幣、基金、保險、旅遊資料，以及本機個人化設定。資料仍保存在各自瀏覽器，不會因分享同一網址而自動同步。本系統不會連線銀行帳戶或基金平台。</div></div></section>
 </main>
+<div id="ledgerPrintReport"></div>
 <script>
 const ledgerKeys=Object.freeze(['fxProjects','fxTrades','fundProjects','fundTrades','insuranceProjects','insuranceTrades','travelProjects','travelExpenses','travelCashSettlements']);
 const KEY='fx_fund_manager_v2';let state=emptyLedger();state.travelProjects.forEach(p=>{if(!p.defaultCurrency)p.defaultCurrency='TWD'});state.insuranceProjects.forEach(p=>{if(!Array.isArray(p.estimateHistory))p.estimateHistory=[]});
@@ -1312,6 +1333,64 @@ window.applyTravelExpenseEdit=function(eid,read){let e=state.travelExpenses.find
 window.deleteTravelExpense=eid=>{let e=state.travelExpenses.find(x=>x.id===eid);if(e?.payment==='cash_fx'&&(state.travelCashSettlements||[]).some(x=>x.projectId===e.projectId&&x.currency===e.currency))return alert('此筆外幣現鈔支出已納入結算。若要刪除，請先刪除該幣別的結算紀錄，再刪除支出並重新結算。');if(!confirm('確定刪除此筆旅遊支出？'+(e.linkedFxTradeId?'連動外幣扣帳也會一併刪除。':'')))return;state.travelExpenses=state.travelExpenses.filter(x=>x.id!==eid);if(e.linkedFxTradeId)state.fxTrades=state.fxTrades.filter(t=>t.id!==e.linkedFxTradeId);save()};
 document.getElementById('teFilter').onchange=renderTravel;
 function download(name,content,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function ledgerReportMarkup(){
+ const dateText=date=>dateDisplay(date)||'—';
+ const moneyText=(currency,value)=>moneyCur(currency,value,{positiveZero:true});
+ const signed=(currency,value)=>(value>0?'+':value<0?'−':'')+moneyText(currency,Math.abs(value));
+ const feeText=(currency,fee)=>num(fee)>0?'手續費／匯費 '+moneyText(currency,fee):'';
+ const labels={buy:'買入',sell:'賣出',spend:'轉出',interest:'利息',buy_lump:'單筆申購',buy_regular:'定期定額',dividend:'配息',premium:'保費',survival:'生存金',surrender:'解約金'};
+ const row=(date,label,value,note,info='')=>[dateText(date),label,value,[info,note].filter(Boolean).join('｜')];
+ const byProject=(rows,id)=>rows.filter(t=>t.projectId===id);
+ const ordered=rows=>rows.slice().sort((a,b)=>String(a.date||a.settlementDate||'').localeCompare(String(b.date||b.settlementDate||''))||num(a.created)-num(b.created));
+ const table=rows=>rows.length?'<table><thead><tr>'+['日期（民國）','交易類型','金額','備註／補充資訊'].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map(cols=>'<tr>'+cols.map(v=>'<td>'+esc(v||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>目前沒有交易明細。</p>';
+ const book=(p,summary,rows)=>'<article><h3>'+esc(p.name+(p.code?'／'+p.code:''))+'</h3><p>'+esc(summary.join('　｜　'))+'</p>'+table(rows)+'</article>';
+ const group=(title,html)=>'<section><h2>'+title+'</h2>'+(html||'<p>目前沒有帳本。</p>')+'</section>';
+ const fx=state.fxProjects.map(p=>{
+  const c=fxCalc(p.id), currency=p.currency;
+  const rows=ordered(byProject(state.fxTrades,p.id)).map(t=>{
+   const type=t.transferPairId?'帳本間轉帳（'+(t.transferIn?'轉入':'轉出')+'）':t.transferIn?'轉入':labels[t.type]||t.type;
+   const basis=fxTradeCostRate(t);
+   const info=[t.costBasisPending?'成本待確認':basis>0?'匯率 '+rate(basis,currency):'',feeText('TWD',t.fee),t.type==='sell'&&c.details[t.id]!=null?'已實現損益 '+signed('TWD',c.details[t.id]):''].filter(Boolean).join('｜');
+   return row(t.date,type,(['buy','interest'].includes(t.type)?'+':'−')+moneyText(currency,t.amount),t.note,info);
+  });
+  return book(p,['餘額 '+moneyText(currency,c.qty),'已實現損益 '+signed('TWD',c.realized)],rows);
+ }).join('');
+ const funds=state.fundProjects.map(p=>{
+  const c=fundCalc(p.id), currency=p.currency;
+  const rows=ordered(byProject(state.fundTrades,p.id)).map(t=>{
+   const purchase=t.type==='buy_lump'||t.type==='buy_regular', cur=t.currency||currency;
+   const amount=purchase?num(t.amount??t.cashAmount)+num(t.fee):t.actualNet??t.dividendAmount??t.cashAmount??t.amount;
+   return row(t.date,t.type==='sell'?'贖回':labels[t.type]||t.type,(purchase?'−':'+')+moneyText(cur,amount),t.note,feeText(cur,t.fee));
+  });
+  return book(p,['剩餘成本 '+moneyText(currency,c.remainingCost),'含息損益 '+signed(currency,c.totalRealized)],rows);
+ }).join('');
+ const insurance=state.insuranceProjects.map(p=>{
+  const c=insuranceCalc(p.id), currency=p.currency;
+  const rows=ordered(byProject(state.insuranceTrades,p.id)).map(t=>row(t.date,labels[t.type]||t.type,(t.type==='premium'?'−':'+')+moneyText(t.currency||currency,t.amount),t.note,feeText(t.feeCurrency||'TWD',t.fee)));
+  return book(p,['累積保費 '+moneyText(currency,c.premiumCur),...(p.status==='closed'?['原幣損益 '+signed(currency,c.profitCur)]:[])],rows);
+ }).join('');
+ const travel=state.travelProjects.map(p=>{
+  const expenses=byProject(state.travelExpenses,p.id);
+  const totals=new Map();
+  for(const t of expenses)totals.set(t.currency,(totals.get(t.currency)||0)+num(t.amount));
+  const rows=ordered(expenses.concat(byProject(state.travelCashSettlements||[],p.id))).map(t=>t.settlementDate
+   ?row(t.settlementDate,'現鈔結算',moneyText(t.currency,t.spentAmount),t.note,'剩餘 '+moneyText(t.currency,t.remainingAmount))
+   :row(t.date,t.category||'支出',moneyText(t.currency,t.amount),t.note,num(t.twdAmount)>0&&t.currency!=='TWD'?'折合 '+moneyText('TWD',t.twdAmount):''));
+  return book(p,Array.from(totals,([currency,total])=>'支出 '+moneyText(currency,total)),rows);
+ }).join('');
+ return '<h1>'+esc(homeSettings.title)+'｜帳本報表</h1><p>匯出日期 '+esc(todayRocDate())+'　｜　全部期間</p>'+group('外幣帳本',fx)+group('基金帳本',funds)+group('保險帳本',insurance)+group('旅遊帳本',travel);
+}
+document.getElementById('exportPdf').onclick=()=>{
+ const report=document.getElementById('ledgerPrintReport');
+ report.innerHTML=ledgerReportMarkup();
+ const originalTitle=document.title;
+ document.title=homeSettings.title+'_帳本報表_'+todayRocDate().replaceAll('/','-');
+ window.addEventListener('afterprint',()=>{
+  document.title=originalTitle;
+  report.replaceChildren();
+ },{once:true});
+ window.print();
+};
 document.getElementById('exportJson').onclick=()=>{const safeName=(homeSettings.title||homeDefaults.title).replace(/[\\/:*?"<>|]/g,'_').trim()||homeDefaults.title;const now=new Date(),dateTag=String(now.getFullYear())+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');const payload={backupFormat:'personal-finance-manager',backupVersion:4,exportedAt:now.toISOString(),data:state,settings:{home:homeSettings}};download(safeName+'_資料備份_'+dateTag+'.json',JSON.stringify(payload,null,2),'application/json')};
 document.getElementById('exportCsv').onclick=()=>{let rows=[['類別','日期','帳本','幣別','交易類型','金額','贖回成本金額','台幣成本／實際入帳','匯率','手續費／匯費','備註'],...state.fxTrades.map(t=>['外幣',t.date,fxName(t.projectId),state.fxProjects.find(p=>p.id===t.projectId)?.currency||'',t.type,t.amount,'',t.rate,t.fee,t.note||'']),...state.fundTrades.map(t=>['基金',t.date,fundName(t.projectId),t.currency,t.type,t.type==='dividend'?t.dividendAmount:(t.amount??t.cashAmount??t.units),t.redemptionCost||'',t.actualNet||'',t.fxRate,t.fee,t.note||'']),...state.insuranceTrades.map(t=>['保險',t.date,insuranceName(t.projectId),t.currency,t.type,t.amount,'',t.actualTwd||t.costTwd,t.rate,t.fee||0,t.note||'']),...state.travelExpenses.map(t=>['旅遊支出',t.date,travelName(t.projectId),t.currency,t.payment,t.amount,'',(num(t.amount)?num(t.twdAmount)/num(t.amount):0),0,t.note||'']),...(state.travelCashSettlements||[]).map(t=>['旅遊現鈔結算',t.settlementDate,travelName(t.projectId),t.currency,'現鈔結算',t.spentAmount,'','',t.rateSnapshot,0,'帶出 '+t.broughtAmount+'；剩餘 '+t.remainingAmount+'；逐筆已扣 '+t.alreadyLinkedAmount+'；本次補扣 '+t.deductAmount])];download('mylifespace_transactions.csv','\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n'),'text/csv;charset=utf-8')};
 
