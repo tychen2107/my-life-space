@@ -2,11 +2,11 @@
 
 const shellPrefix = 'my-life-space-shell-';
 // Match the page version. After patch 30, increment the minor version and restart without a patch suffix.
-const shell = shellPrefix + 'v1.24.18';
+const shell = shellPrefix + 'v1.24.19';
 const sdkCache = 'my-life-space-firebase-v11.10.0';
 const entry = new URL('index.html', self.registration.scope).href;
 const localFiles = [
-  entry, 'manifest.webmanifest', 'pwa.js', 'icon-192-dual-currency.png', 'icon-512-dual-currency.png',
+  entry, 'privacy.js', 'privacy-lock.webp', 'privacy-lock-base.webp', 'privacy-lock-shackle.webp', 'manifest.webmanifest', 'pwa.js', 'icon-192-dual-currency.png', 'icon-512-dual-currency.png',
   'icon-maskable-512-dual-currency.png', 'apple-touch-icon-dual-currency.png', 'fx-banknote-coins.webp'
 ].map(path => new URL(path, self.registration.scope).href);
 const localAssets = new Set(localFiles.filter(url => url !== entry));

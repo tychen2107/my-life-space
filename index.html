@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.18</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.19</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -407,7 +407,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
  #ledgerPrintReport th:nth-child(3){width:21%}
 }
 </style></head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.18 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.19 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -417,7 +417,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
  <article class="module-card fund-module"><div class="module-art" aria-hidden="true"><svg viewBox="0 0 100 100" width="76" height="76"><ellipse cx="49" cy="57" rx="37" ry="31" fill="#e4eadc" opacity=".65"/><path d="M27 47q22 11 46 0l-5 35H33z" fill="#e6d7b8" stroke="#a78e6d" stroke-width="1.7"/><path d="M31 49q17 9 38 0" fill="none" stroke="#c0a27e" stroke-width="1.5"/><path d="M49 48Q28 31 34 18q19 1 17 30M51 47Q58 20 76 25q3 18-25 22" fill="#a9c4a2" stroke="#819d7d" stroke-width="1.7"/><path d="M49 49Q42 30 49 13" fill="none" stroke="#789777" stroke-width="1.6"/><path d="M50 59v16m-7-8h14" stroke="#a78e6d" stroke-width="2" stroke-linecap="round"/><path d="M18 27q-3-8 4-13M80 67q8 1 10 8" fill="none" stroke="#c4b18e" stroke-width="2" stroke-linecap="round"/></svg></div><div><small>FUND INVESTMENT</small><h2>基金</h2><p>申購、贖回與配息紀錄</p></div><div class="module-actions"><button onclick="go('fundprojects')">基金帳本</button><button onclick="go('fundentry')">新增交易</button><button onclick="go('fundrecords')">查看明細</button></div></article>
  <article class="module-card insurance-module"><div class="module-art" aria-hidden="true"><svg viewBox="0 0 100 100" width="76" height="76"><path d="M50 12 79 23v22c0 21-12 34-29 43C33 79 21 66 21 45V23z" fill="#e6e4ef" stroke="#9a8eaa" stroke-width="2"/><path d="M50 28v39M34 47h32" stroke="#9a8eaa" stroke-width="3" stroke-linecap="round"/></svg></div><div><small>INSURANCE</small><h2>保險</h2><p>保費、生存金與解約損益</p></div><div class="module-actions"><button onclick="go('insuranceprojects')">保險帳本</button><button onclick="go('insuranceentry')">新增交易</button><button onclick="go('insurancerecords')">查看明細</button></div></article><article class="module-card travel-module"><div class="module-art" aria-hidden="true"><svg viewBox="0 0 100 100" width="76" height="76"><ellipse cx="49" cy="50" rx="39" ry="36" fill="#f0e3d4" opacity=".55"/><circle cx="48" cy="47" r="29" fill="#dce9e8" stroke="#88a8b0" stroke-width="2"/><path d="M27 34l10-8 9 4-2 10-9 5-8-5zM51 50l10-8 9 7-7 14-11-3zM42 59l6 4-2 10-8-5z" fill="#a6bea4" stroke="#91ad99" stroke-width=".8"/><ellipse cx="48" cy="47" rx="13" ry="29" fill="none" stroke="#9ab5b7" stroke-width="1.2" opacity=".8"/><path d="M19 83q28 9 58-2" fill="none" stroke="#c5a17f" stroke-width="2.2" stroke-linecap="round"/><path d="M73 16l12-6-6 14-4-4-7 3z" fill="#d7b38d" stroke="#ae9272" stroke-width="1.2"/><path d="M16 19q7-7 14-4M79 75q8 1 10 8" fill="none" stroke="#b4c4b1" stroke-width="2" stroke-linecap="round"/></svg></div><div><small>TRAVEL JOURNAL</small><h2>旅遊</h2><p>旅程花費紀錄與整趟旅程統計</p></div><div class="module-actions"><button onclick="go('travelprojects')">旅遊帳本</button><button onclick="go('travelentry')">新增交易</button><button onclick="go('travelrecords')">查看明細</button></div></article>
 </div>
-<div class="quick-tools"><span>其他功能</span><button onclick="go('annual')">外幣歷年統計</button><button onclick="go('backup')">資料備份／還原</button></div>
+<div class="quick-tools"><span>其他功能</span><button id="tingPrivacyQuick" data-privacy="lock" hidden>立即上鎖</button><button onclick="go('backup');document.getElementById('tingPrivacySettings').scrollIntoView({block:'center'})">隱私與安全</button><button onclick="go('annual')">外幣歷年統計</button><button onclick="go('backup')">資料備份／還原</button></div>
 <div class="grid home-summary"><div class="card metric"><small>進行中帳本</small><strong id="mProjects">0 個</strong></div></div>
 <div class="section"><h2>最近紀錄</h2><div id="recentActivity" class="recent-list"><div class="empty">目前尚無紀錄，新增第一筆交易後會顯示在這裡。</div></div></div>
 </section>
@@ -506,7 +506,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 <div class="actions"><button class="primary" id="addTravelExpense">儲存旅遊支出</button></div></div></section>
 <section id="travelrecords" class="panel"><div class="section"><h2>旅遊支出明細</h2><div class="formgrid" style="margin-bottom:12px"><div><label>旅遊帳本篩選</label><select id="teFilter"><option value="">全部旅遊帳本</option></select></div><div class="actions" style="align-items:end"><button class="primary" onclick="returnToSelectedBook('travel','teFilter')">返回帳本</button></div></div>
 <div class="tablewrap"><table><thead><tr><th>日期</th><th>帳本</th><th>支出項目</th><th>付款方式</th><th>實際支出</th><th>單筆資訊</th><th>備註</th><th>操作</th></tr></thead><tbody id="travelExpenseRows"></tbody></table></div><div id="travelTradeCards" class="travel-trade-cards"></div></div></section>
-<section id="backup" class="panel"><div class="section"><h2>資料備份與還原</h2><div class="backup-tip">提醒：資料保存在目前瀏覽器本機。建議定期下載完整 JSON 備份；換手機、清除瀏覽器資料或更換瀏覽器前，請先備份。</div>
+<section id="backup" class="panel"><div id="tingPrivacySettings"></div><div class="section"><h2>資料備份與還原</h2><div class="backup-tip">提醒：資料保存在目前瀏覽器本機。建議定期下載完整 JSON 備份；換手機、清除瀏覽器資料或更換瀏覽器前，請先備份。</div>
 <div class="note" style="margin:12px 0">備份檔名固定使用易辨識的英文格式 mylifespace_backup_YYYYMMDD.json，避免手機下載時中文檔名亂碼；首頁顯示標題仍預設為「亭有錢途」，可自行修改。</div>
 <p>匯入備份會取代目前全部資料與個人化設定，請先確認已另行保存現有資料。舊版 JSON 也可以匯入。</p><div class="actions"><button class="primary" id="exportJson">下載完整備份 JSON</button><button class="secondary" id="exportCsv">匯出所有交易 CSV</button><button class="secondary" id="exportPdf" type="button">匯出 PDF 報表</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer;border-radius:9px;padding:9px 13px">匯入備份<input id="importJson" type="file" accept=".json,application/json" style="display:none"></label></div><div class="note">PDF 報表可在列印畫面選擇「另存為 PDF」。完整 JSON 備份會包含外幣、基金、保險、旅遊資料，以及本機個人化設定。資料仍保存在各自瀏覽器，不會因分享同一網址而自動同步。本系統不會連線銀行帳戶或基金平台。</div></div></section>
 </main>
@@ -3391,7 +3391,7 @@ cloudUI('Logout').onclick=()=>loginAction(async(api,auth)=>{
 function deletionPassword(){
  const dialog=document.createElement('dialog');
  dialog.className='record-editor';
- dialog.setAttribute('aria-label','重新驗證身分');
+ dialog.setAttribute('aria-label','重新驗證身分');dialog.dataset.privacyAuth='1';
  dialog.innerHTML='<form method="dialog"><h3>重新驗證身分</h3><label for="deleteAccountPassword">目前密碼</label><input id="deleteAccountPassword" type="password" autocomplete="current-password" required><div class="actions"><button type="button">取消</button><button type="submit" value="verify">驗證</button></div></form>';
  const input=dialog.querySelector('input');
  dialog.querySelector('button').onclick=()=>dialog.close();
@@ -3813,4 +3813,4 @@ function fxRecordNote(trade,label){
  });
 })();
 </script>
-</body></html>
+<script src="./privacy.js"></script><script>window.tingPrivacy?.setRecovery(async()=>{const account=firebase?.auth?.currentUser;if(!account)throw Error('請先登入帳號');if(!await reauthenticateForDeletion(account))throw Error('取消驗證');});</script></body></html>
