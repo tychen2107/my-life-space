@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.22</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.23</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -424,7 +424,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 .fund-project-head>div,.insurance-project-head>div{min-width:0;overflow-wrap:anywhere}
 .fund-project-head>span,.insurance-project-head>span{flex-shrink:0}
 </style></head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.22 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.23 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -507,7 +507,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 <div><label>結算匯率（出發日平均成本）</label><input id="tcsRate" readonly placeholder="選擇旅程及外幣帳本後自動帶入"></div>
 <div id="tcsPreview" class="mini-note" style="grid-column:1/-1">選擇旅程、幣別及外幣帳本後，會顯示已逐筆扣除金額與本次補扣金額。</div>
 </div><input type="hidden" id="tcsEditId"><div class="actions"><button class="primary" id="saveTravelCashSettlement">儲存現鈔結算</button><button class="secondary" id="cancelTravelCashSettlement" type="button" hidden>取消修改</button></div>
-</div><div id="travelCashSettlementRows" style="margin-top:14px"></div></div>
+</div></div>
 </section>
 <section id="travelentry" class="panel"><div class="section"><h2>新增旅遊支出</h2><div class="formgrid">
 <div><label>旅遊帳本</label><select id="teProject"></select></div><div><label for="teDate">消費日期</label><input id="teDate" type="text" class="roc-date" inputmode="numeric" placeholder="民國年／月／日，例如 115/11/08"></div>
@@ -522,6 +522,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 </div><div class="note">各幣別分開統計，並依當筆匯率顯示折合台幣金額。外幣現鈔連動外幣帳本時，自動帶入該日移動加權平均成本；未連動時可輸入實際匯率。</div>
 <div class="actions"><button class="primary" id="addTravelExpense">儲存旅遊支出</button></div></div></section>
 <section id="travelrecords" class="panel"><div class="section"><h2>旅遊支出明細</h2><div class="formgrid" style="margin-bottom:12px"><div><label>旅遊帳本篩選</label><select id="teFilter"><option value="">全部旅遊帳本</option></select></div><div class="actions" style="align-items:end"><button class="primary" onclick="returnToSelectedBook('travel','teFilter')">返回帳本</button></div></div>
+<details id="travelCashSettlementDetails" hidden style="margin-bottom:12px"><summary>現鈔結算</summary><div id="travelCashSettlementRows"></div></details>
 <div class="tablewrap"><table><thead><tr><th>日期</th><th>帳本</th><th>支出項目</th><th>付款方式</th><th>實際支出</th><th>單筆資訊</th><th>備註</th><th>操作</th></tr></thead><tbody id="travelExpenseRows"></tbody></table></div><div id="travelTradeCards" class="travel-trade-cards"></div></div></section>
 <section id="backup" class="panel"><div id="tingPrivacySettings"></div><div class="section"><h2>資料備份與還原</h2><div class="backup-tip">提醒：資料保存在目前瀏覽器本機。建議定期下載完整 JSON 備份；換手機、清除瀏覽器資料或更換瀏覽器前，請先備份。</div>
 <div class="note" style="margin:12px 0">備份檔名固定使用易辨識的英文格式 mylifespace_backup_YYYYMMDD.json，避免手機下載時中文檔名亂碼；首頁顯示標題仍預設為「亭有錢途」，可自行修改。</div>
@@ -1027,11 +1028,23 @@ function refreshTravelCashPreview(){
 }
 function resetTravelCashSettlementForm(){['tcsEditId','tcsCurrency','tcsBrought','tcsRemaining','tcsRate'].forEach(id=>document.getElementById(id).value='');document.getElementById('tcsProject').value='';document.getElementById('tcsFxProject').innerHTML='<option value="">請選擇外幣帳本</option>';document.getElementById('cancelTravelCashSettlement').hidden=true;document.getElementById('saveTravelCashSettlement').textContent='儲存現鈔結算';refreshTravelCashPreview()}
 function renderTravelCashSettlements(){
- const projectEl=document.getElementById('tcsProject'),host=document.getElementById('travelCashSettlementRows');if(!projectEl||!host)return;
- const old=projectEl.value;projectEl.innerHTML='<option value="">請選擇旅遊帳本</option>'+state.travelProjects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');if(state.travelProjects.some(p=>p.id===old))projectEl.value=old;
- const rows=state.travelCashSettlements||[];host.innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>旅程／幣別</th><th>帶出現鈔</th><th>剩餘現鈔</th><th>整趟支出</th><th>已逐筆扣除</th><th>本次補扣</th><th>操作</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(travelName(x.projectId))}<br>${esc(x.currency)}</td><td>${moneyCur(x.currency,x.broughtAmount)}</td><td>${moneyCur(x.currency,x.remainingAmount)}</td><td>${moneyCur(x.currency,x.spentAmount)}</td><td>${moneyCur(x.currency,x.alreadyLinkedAmount)}</td><td>${moneyCur(x.currency,x.deductAmount)}</td><td><button class="secondary smallbtn" onclick="editTravelCashSettlement('${x.id}')">修改</button> <button class="danger smallbtn" onclick="deleteTravelCashSettlement('${x.id}')">刪除</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">尚無旅程結束外幣現鈔結算</div>';
+ const projectEl=document.getElementById('tcsProject');
+ const old=projectEl.value;
+ projectEl.innerHTML='<option value="">請選擇旅遊帳本</option>'+state.travelProjects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+ if(state.travelProjects.some(p=>p.id===old))projectEl.value=old;
+ const details=document.getElementById('travelCashSettlementDetails');
+ const selected=document.getElementById('teFilter').value;
+ const rows=selected?(state.travelCashSettlements||[]).filter(row=>row.projectId===selected):[];
+ if(details.dataset.projectId!==selected)details.open=false;
+ details.dataset.projectId=selected;
+ details.hidden=!rows.length;
+ details.querySelector('summary').textContent=`現鈔結算（${rows.length} 筆）`;
+ const columns=[['帶出現鈔','broughtAmount'],['剩餘現鈔','remainingAmount'],['整趟支出','spentAmount'],['已逐筆扣除','alreadyLinkedAmount'],['本次補扣','deductAmount']];
+ document.getElementById('travelCashSettlementRows').innerHTML=rows.map(row=>`<article class="project-summary-card"><h4>${esc(row.currency)}</h4><div class="project-summary-metrics">${columns.map(([label,key])=>`<div><small>${label}</small><b>${esc(moneyCur(row.currency,row[key]))}</b></div>`).join('')}</div><div class="project-summary-actions"><button class="secondary smallbtn" data-settlement-edit="${esc(row.id)}">修改</button><button class="danger smallbtn" data-settlement-delete="${esc(row.id)}">刪除</button></div></article>`).join('');
+ for(const button of details.querySelectorAll('[data-settlement-edit]'))button.onclick=()=>editTravelCashSettlement(button.dataset.settlementEdit);
+ for(const button of details.querySelectorAll('[data-settlement-delete]'))button.onclick=()=>deleteTravelCashSettlement(button.dataset.settlementDelete);
 }
-window.editTravelCashSettlement=function(sid){const x=state.travelCashSettlements.find(v=>v.id===sid);if(!x)return;document.getElementById('tcsEditId').value=x.id;document.getElementById('tcsProject').value=x.projectId;document.getElementById('tcsCurrency').value=x.currency;document.getElementById('tcsBrought').value=x.broughtAmount;document.getElementById('tcsRemaining').value=x.remainingAmount;refreshTravelCashFxOptions();document.getElementById('tcsFxProject').value=x.fxProjectId||'';document.getElementById('cancelTravelCashSettlement').hidden=false;document.getElementById('saveTravelCashSettlement').textContent='更新現鈔結算';refreshTravelCashPreview();document.getElementById('travelCashSettlementSection').scrollIntoView({behavior:'smooth',block:'start'});};
+window.editTravelCashSettlement=function(sid){const x=state.travelCashSettlements.find(v=>v.id===sid);if(!x)return;document.getElementById('tcsEditId').value=x.id;document.getElementById('tcsProject').value=x.projectId;document.getElementById('tcsCurrency').value=x.currency;document.getElementById('tcsBrought').value=x.broughtAmount;document.getElementById('tcsRemaining').value=x.remainingAmount;refreshTravelCashFxOptions();document.getElementById('tcsFxProject').value=x.fxProjectId||'';document.getElementById('cancelTravelCashSettlement').hidden=false;document.getElementById('saveTravelCashSettlement').textContent='更新現鈔結算';refreshTravelCashPreview();go('travelprojects');document.getElementById('travelCashSettlementSection').scrollIntoView({behavior:'smooth',block:'start'});};
 window.deleteTravelCashSettlement=function(sid){const x=state.travelCashSettlements.find(v=>v.id===sid);if(!x||!confirm('確定刪除此筆現鈔結算？連動的外幣扣帳也會一併刪除。'))return;if(x.linkedFxTradeId)state.fxTrades=state.fxTrades.filter(t=>t.id!==x.linkedFxTradeId);state.travelCashSettlements=state.travelCashSettlements.filter(v=>v.id!==sid);save();};
 document.getElementById('tcsProject').addEventListener('change',refreshTravelCashPreview);
 document.getElementById('tcsCurrency').addEventListener('input',refreshTravelCashFxOptions);
