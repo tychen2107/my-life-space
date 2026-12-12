@@ -3870,4 +3870,19 @@ function fxRecordNote(trade,label){
  });
 })();
 </script>
-<script src="./privacy.js"></script><script>window.tingPrivacy?.setRecovery(async()=>{const account=firebase?.auth?.currentUser;if(!account)throw Error('請先登入帳號');if(!await reauthenticateForDeletion(account))throw Error('取消驗證');});</script></body></html>
+<script src="./privacy.js"></script><script>window.tingPrivacy?.setRecovery(async()=>{const account=firebase?.auth?.currentUser;if(!account)throw Error('請先登入帳號');if(!await reauthenticateForDeletion(account))throw Error('取消驗證');});</script><script type="module">
+import { enableVaultExport } from './vault-export.js';
+enableVaultExport('fx', () => {
+  const account = firebase?.auth?.currentUser;
+  if (!account || user?.uid !== account.uid || !record || conflict || switching || loadingAccount ||
+      !account.providerData.some(provider => provider.providerId === 'google.com')) return null;
+  return { uid: account.uid, verify: () => firebase.authApi.reauthenticateWithPopup(account, new firebase.authApi.GoogleAuthProvider()) };
+}, date => state.fxProjects.map(project => {
+  const available = state.fxTrades.some(trade => trade.projectId === project.id && trade.date <= date);
+  return {
+    id: project.id, name: project.name, currency: project.currency.toUpperCase(),
+    amount: available ? fxCalc(project.id, date).qty : null
+  };
+}));
+</script>
+</body></html>
