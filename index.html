@@ -3871,7 +3871,7 @@ function fxRecordNote(trade,label){
 })();
 </script>
 <script src="./privacy.js"></script><script>window.tingPrivacy?.setRecovery(async()=>{const account=firebase?.auth?.currentUser;if(!account)throw Error('請先登入帳號');if(!await reauthenticateForDeletion(account))throw Error('取消驗證');});</script><script type="module">
-import { enableVaultExport } from './vault-export.js?v=2';
+import { enableVaultExport } from './vault-export.js?v=3';
 const requestedSource = new URLSearchParams(location.search).get('vaultSource') || 'fx';
 const readLedgerRows = {
   fx: date => state.fxProjects.map(project => {
@@ -3883,12 +3883,16 @@ const readLedgerRows = {
     const cutoff = new Date(date);
     cutoff.setUTCDate(cutoff.getUTCDate() + 1);
     const before = cutoff.toISOString().slice(0, 10);
-    return state.fundProjects.filter(project => project.currency?.toUpperCase() === 'USD').map(project => {
-      const hasPrincipal = state.fundTrades.some(trade => trade.projectId === project.id &&
-        trade.date <= date && ['buy_lump', 'buy_regular'].includes(trade.type));
-      return { id: project.id, name: project.name, currency: 'USD',
-        amount: hasPrincipal ? fundCalc(project.id, before).remainingCost : null };
-    });
+    return state.fundProjects.map(project => {
+      const currency = String(project.currency || 'TWD').trim().toUpperCase();
+      const trades = state.fundTrades.filter(trade => trade.projectId === project.id && trade.date && trade.date <= date);
+      const hasPrincipal = trades.some(trade => ['buy_lump', 'buy_regular'].includes(trade.type));
+      const currenciesAgree = trades.every(trade => !trade.currency ||
+        String(trade.currency).trim().toUpperCase() === currency);
+      return { id: project.id, name: project.name, currency,
+        amount: hasPrincipal && currenciesAgree ? fundCalc(project.id, before).remainingCost : null };
+    }).filter(row => /^[A-Z]{3,8}$/.test(row.currency) && !['TWD', 'GOLD'].includes(row.currency))
+      .sort((a, b) => a.currency.localeCompare(b.currency));
   },
   policies: date => {
     const currencies = new Map();

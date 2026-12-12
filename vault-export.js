@@ -25,7 +25,7 @@ export function enableVaultExport(source, getAccount, readRows) {
   const panel = document.createElement('section');
   panel.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,28rem);padding:12px;border:1px solid #a0b8bc;border-radius:16px;background:#fdfbf0;color:#304852;z-index:10000;box-shadow:0 4px 20px #1233';
   const label = document.createElement('p');
-  const labels = { fx: '外幣帳本餘額', funds: '美元基金剩餘成本', policies: '外幣保單已繳保費合計' };
+  const labels = { fx: '外幣帳本餘額', funds: '基金原幣剩餘成本', policies: '外幣保單已繳保費合計' };
   label.textContent = `小金庫要求帶入截至 ${date} 的${labels[source]}。`;
   const button = document.createElement('button');
   button.type = 'button';
