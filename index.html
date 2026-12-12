@@ -3871,18 +3871,60 @@ function fxRecordNote(trade,label){
 })();
 </script>
 <script src="./privacy.js"></script><script>window.tingPrivacy?.setRecovery(async()=>{const account=firebase?.auth?.currentUser;if(!account)throw Error('請先登入帳號');if(!await reauthenticateForDeletion(account))throw Error('取消驗證');});</script><script type="module">
-import { enableVaultExport } from './vault-export.js';
-enableVaultExport('fx', () => {
+import { enableVaultExport } from './vault-export.js?v=2';
+const requestedSource = new URLSearchParams(location.search).get('vaultSource') || 'fx';
+const readLedgerRows = {
+  fx: date => state.fxProjects.map(project => {
+    const available = state.fxTrades.some(trade => trade.projectId === project.id && trade.date <= date);
+    return { id: project.id, name: project.name, currency: project.currency.toUpperCase(),
+      amount: available ? fxCalc(project.id, date).qty : null };
+  }),
+  funds: date => {
+    const cutoff = new Date(date);
+    cutoff.setUTCDate(cutoff.getUTCDate() + 1);
+    const before = cutoff.toISOString().slice(0, 10);
+    return state.fundProjects.filter(project => project.currency?.toUpperCase() === 'USD').map(project => {
+      const hasPrincipal = state.fundTrades.some(trade => trade.projectId === project.id &&
+        trade.date <= date && ['buy_lump', 'buy_regular'].includes(trade.type));
+      return { id: project.id, name: project.name, currency: 'USD',
+        amount: hasPrincipal ? fundCalc(project.id, before).remainingCost : null };
+    });
+  },
+  policies: date => {
+    const currencies = new Map();
+    for (const project of state.insuranceProjects) {
+      const currency = project.currency?.toUpperCase();
+      if (!currency || currency === 'TWD') continue;
+      const trades = state.insuranceTrades.filter(trade => trade.projectId === project.id);
+      if (project.startDate && project.startDate > date && !trades.some(trade => trade.date && trade.date <= date)) continue;
+      if (!currencies.has(currency)) currencies.set(currency, { total: 0, active: 0, ended: 0, missing: 0 });
+      const summary = currencies.get(currency);
+      const surrender = trades.filter(trade => trade.type === 'surrender' && trade.date).sort(sortTrade)[0];
+      if (surrender?.date <= date) {
+        summary.ended++;
+        continue;
+      }
+      const premiums = trades.filter(trade => trade.type === 'premium' && trade.date && trade.date <= date);
+      if (!premiums.length || (project.status === 'closed' && !surrender)) {
+        summary.missing++;
+        continue;
+      }
+      summary.active++;
+      summary.total += premiums.reduce((sum, trade) =>
+        sum + num(trade.amount) + (trade.feeCurrency === currency ? num(trade.fee) : 0), 0);
+    }
+    return [...currencies].map(([currency, group]) => ({
+      id: 'policy-total:' + currency, name: currency + ' 保單合計', currency,
+      amount: group.missing ? null : group.total,
+      status: group.missing ? 'incomplete' : group.active ? 'active' : 'ended'
+    }));
+  }
+};
+if (Object.hasOwn(readLedgerRows, requestedSource)) enableVaultExport(requestedSource, () => {
   const account = firebase?.auth?.currentUser;
   if (!account || user?.uid !== account.uid || !record || conflict || switching || loadingAccount ||
       !account.providerData.some(provider => provider.providerId === 'google.com')) return null;
   return { uid: account.uid, verify: () => firebase.authApi.reauthenticateWithPopup(account, new firebase.authApi.GoogleAuthProvider()) };
-}, date => state.fxProjects.map(project => {
-  const available = state.fxTrades.some(trade => trade.projectId === project.id && trade.date <= date);
-  return {
-    id: project.id, name: project.name, currency: project.currency.toUpperCase(),
-    amount: available ? fxCalc(project.id, date).qty : null
-  };
-}));
+}, readLedgerRows[requestedSource]);
 </script>
 </body></html>
