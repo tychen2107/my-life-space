@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.25</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.26</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -360,6 +360,21 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 .book-order-actions[hidden]{display:none!important}
 </style><style>
 .record-editor{width:min(92vw,560px);max-height:90vh;max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:18px;color:inherit;background:#fffdf7}
+
+#restorePreview{box-sizing:border-box;overflow-wrap:anywhere}
+#restorePreview p{margin:.65em 0}
+#restorePreview .restore-dates{display:grid;gap:.35em;padding:.75em;background:#f4eee5;border-radius:10px}
+#restorePreview .restore-warning{color:#943b30;font-weight:650}
+#restorePreview .restore-group{margin:.45em 0;padding:.5em .6em;border:1px solid var(--line);border-radius:9px}
+#restorePreview details details{margin:.4em 0}
+#restorePreview summary{cursor:pointer;min-height:1.5em}
+#restorePreview ul{margin:.45em 0;padding-inline-start:1.2em}
+#restorePreview li{margin:.35em 0}
+#restorePreview .restore-fields span{display:block;white-space:pre-wrap}
+#restorePreview .restore-download{margin-top:.7em}
+#restorePreview .restore-check{display:flex;align-items:flex-start;gap:.55em;margin:.7em 0}
+#restorePreview .restore-check input{width:1.15em;height:1.15em;flex:none;margin:.16em 0 0}
+#restorePreview .actions{margin-top:.8em}
 .record-editor::backdrop{background:#382d2555}
 .record-editor h3{margin:0 0 .65rem}
 .editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem}
@@ -424,7 +439,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 .fund-project-head>div,.insurance-project-head>div{min-width:0;overflow-wrap:anywhere}
 .fund-project-head>span,.insurance-project-head>span{flex-shrink:0}
 </style></head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.25 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.26 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -529,7 +544,7 @@ button.icon-only-action.add-action{font-size:1.375rem!important;font-weight:400;
 <div class="tablewrap"><table><thead><tr><th>日期</th><th>帳本</th><th>支出項目</th><th>付款方式</th><th>實際支出</th><th>單筆資訊</th><th>備註</th><th>操作</th></tr></thead><tbody id="travelExpenseRows"></tbody></table></div><div id="travelTradeCards" class="travel-trade-cards"></div></div></section>
 <section id="backup" class="panel"><div id="tingPrivacySettings"></div><div class="section"><h2>資料備份與還原</h2><div class="backup-tip">提醒：資料保存在目前瀏覽器本機。建議定期下載完整 JSON 備份；換手機、清除瀏覽器資料或更換瀏覽器前，請先備份。</div>
 <div class="note" style="margin:12px 0">備份檔名固定使用易辨識的英文格式 mylifespace_backup_YYYYMMDD.json，避免手機下載時中文檔名亂碼；首頁顯示標題仍預設為「亭有錢途」，可自行修改。</div>
-<p>匯入備份會取代目前全部資料與個人化設定，請先確認已另行保存現有資料。舊版 JSON 也可以匯入。</p><div class="actions"><button class="primary" id="exportJson">下載完整備份 JSON</button><button class="secondary" id="exportCsv">匯出所有交易 CSV</button><button class="secondary" id="exportPdf" type="button">匯出 PDF 報表</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer;border-radius:9px;padding:9px 13px">匯入備份<input id="importJson" type="file" accept=".json,application/json" style="display:none"></label></div><div class="note">PDF 報表可在列印畫面選擇「另存為 PDF」。完整 JSON 備份會包含外幣、基金、保險、旅遊資料，以及本機個人化設定。資料仍保存在各自瀏覽器，不會因分享同一網址而自動同步。本系統不會連線銀行帳戶或基金平台。</div></div></section>
+<p>選擇備份後會先顯示差異，不會立即寫入。確認覆蓋後才會取代整份帳本和首頁設定。舊版 JSON 也可以匯入。</p><div class="actions"><button class="primary" id="exportJson">下載完整備份 JSON</button><button class="secondary" id="exportCsv">匯出所有交易 CSV</button><button class="secondary" id="exportPdf" type="button">匯出 PDF 報表</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer;border-radius:9px;padding:9px 13px">匯入備份<input id="importJson" type="file" accept=".json,application/json" style="display:none"></label></div><div class="note">PDF 報表可在列印畫面選擇「另存為 PDF」。完整 JSON 備份會包含外幣、基金、保險、旅遊資料，以及本機個人化設定。資料仍保存在各自瀏覽器，不會因分享同一網址而自動同步。本系統不會連線銀行帳戶或基金平台。</div></div></section>
 </main>
 <div id="ledgerPrintReport"></div>
 <script>
@@ -3117,7 +3132,7 @@ function openFxCostCorrection(trade){
  }});
 }
 
-function persistLedger(costReplay=false){
+function persistLedger(costReplay=false,restoreGuard=null){
  if(!record||switching||destructiveOperation){if(record)refreshLedger(record.snapshot);return Promise.resolve(false);}
  let snapshot;
  try{
@@ -3156,6 +3171,7 @@ function persistLedger(costReplay=false){
  const key=scope;
  ledgerMain.inert=true;
  return queueStorage(async()=>{
+  if(restoreGuard)restoreGuard();
   const old=record;
   const next={...old,stamp:stamp(),snapshot,
     pending:key===guestKey?null:{token:stamp(),baseRevision:old.pending?.baseRevision??old.revision}};
@@ -3166,6 +3182,7 @@ function persistLedger(costReplay=false){
  }).catch(error=>{
   refreshLedger(record.snapshot);
   report(error,'本機儲存失敗');
+  if(restoreGuard)alert('未完成覆蓋 · '+error.message);
   return false;
  }).finally(()=>{if(!switching)ledgerMain.inert=false;status()});
 }
@@ -3186,24 +3203,245 @@ function exportSnapshot(snapshot,suffix=''){
  download(title+'_資料備份_'+dateTag+suffix+'.json',JSON.stringify(payload,null,2),'application/json');
 }
 document.getElementById('exportJson').onclick=()=>exportSnapshot({data:state,home:homeSettings});
+function restoreValueEqual(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const keys=Object.keys(a);
+ return keys.length===Object.keys(b).length&&keys.every(key=>Object.hasOwn(b,key)&&restoreValueEqual(a[key],b[key]));
+}
+const restoreFieldLabels={
+ name:'名稱',title:'主標題',kicker:'頁首文字',subtitle:'副標題',englishSubtitle:'英文副標題',
+ date:'日期',startDate:'開始日期',endDate:'結束日期',settlementDate:'結算日期',departureDate:'出發日期',
+ amount:'金額',currency:'幣別',defaultCurrency:'預設幣別',units:'單位數',fee:'手續費',rate:'匯率',
+ note:'備註',type:'交易類別',payment:'付款方式',projectId:'所屬帳本',twdAmount:'折合台幣',
+ costTwd:'台幣成本',rateSnapshot:'當時匯率',actualNet:'實際入帳',redemptionCost:'贖回本金',
+ estimateHistory:'歷史試算',displayOrder:'帳本排序',created:'建立時間',
+ broughtAmount:'帶出現鈔',remainingAmount:'剩餘現鈔',spentAmount:'使用現鈔'
+};
+const restoreTypes={
+ buy:'買入',sell:'賣出',spend:'支出',interest:'利息',buy_lump:'單筆申購',buy_regular:'定期定額',
+ dividend:'配息',premium:'保費',survival:'生存金',surrender:'解約',card:'刷卡',
+ cash_twd:'台幣現金',cash_fx:'外幣現金',transfer:'轉帳',card_rebate:'刷卡退款',rebate:'退款'
+};
+function restoreRowType(key,row){
+ if(key==='fundTrades'&&row.type==='sell')return '贖回';
+ if(key==='fxTrades'&&row.transferIn)return '轉入';
+ if(key==='fxTrades'&&row.transferOut)return '轉出';
+ const type=row.type||row.payment;
+ return (Object.hasOwn(restoreTypes,type)?restoreTypes[type]:type)||'';
+}
+function restoreDate(row){return row.date||row.settlementDate||row.startDate||row.departureDate||row.endDate||''}
+function restoreLatest(snapshot){
+ let latest='';
+ for(const key of ledgerKeys.filter(key=>!key.endsWith('Projects'))){
+  for(const row of snapshot.data[key])if(restoreDate(row)>latest)latest=restoreDate(row);
+ }
+ return latest;
+}
+function restoreComparison(before,after){
+ const groups=[];
+ for(const key of ledgerKeys){
+  const left=new Map(before.data[key].map(row=>[row.id,row]));
+  const right=new Map(after.data[key].map(row=>[row.id,row]));
+  const removed=before.data[key].filter(row=>!right.has(row.id)).map(row=>[row,null]);
+  const added=after.data[key].filter(row=>!left.has(row.id)).map(row=>[null,row]);
+  const changed=before.data[key].filter(row=>right.has(row.id)&&!restoreValueEqual(row,right.get(row.id))).map(row=>[row,right.get(row.id)]);
+  const orderChanged=key.endsWith('Projects')&&!restoreValueEqual(
+   before.data[key].filter(row=>right.has(row.id)).map(row=>row.id),
+   after.data[key].filter(row=>left.has(row.id)).map(row=>row.id));
+  if(removed.length||added.length||changed.length||orderChanged)groups.push({key,removed,added,changed,orderChanged});
+ }
+ return {groups,settingsChanged:!restoreValueEqual(before.home,after.home)};
+}
+function restorePreview(before,after,comparison,fileName,assertCurrent){
+ const dlg=document.createElement('dialog');
+ dlg.id='restorePreview';
+ dlg.className='record-editor';
+ dlg.setAttribute('aria-labelledby','restorePreviewTitle');
+ const element=(tag,value,host)=>{
+  const node=document.createElement(tag);
+  if(value!==undefined)node.textContent=value;
+  if(host)host.append(node);
+  return node;
+ };
+ const localLatest=restoreLatest(before),fileLatest=restoreLatest(after);
+ const missing= comparison.groups.flatMap(group=>group.removed);
+ const fmt=date=>date?dateDisplay(date):'無交易紀錄';
+ const names=snapshot=>new Map(ledgerKeys.filter(key=>key.endsWith('Projects')).flatMap(key=>
+  snapshot.data[key].map(row=>[key+':'+row.id,String(row.name||row.title||'')])));
+ const beforeNames=names(before), afterNames=names(after);
+ function nameOf(key,row,projects){
+  const projectKey=key.replace(/(?:Trades|Expenses|CashSettlements)$/,'Projects');
+  return row.name||row.title||projects.get(projectKey+':'+row.projectId)||backupCollectionNames[key];
+ }
+ function rowSummary(key,row,projects){
+  const amt=['actualNet','amount','dividendAmount','spentAmount','cashAmount','twdAmount','units'].map(field=>row[field]).find(value=>value!=null&&value!=='');
+  return [restoreDate(row)?dateDisplay(restoreDate(row)):'',nameOf(key,row,projects),restoreRowType(key,row),
+   amt==null?'':[row.currency,amt].filter(value=>value!=null&&value!=='').join(' ')].filter(Boolean).join(' · ');
+ }
+ function fieldValue(key,field,value,row){
+  if(value==null||value==='')return '—';
+  if(field==='type'||field==='payment')return restoreRowType(key,row);
+  if(dateFields.includes(field)&&typeof value==='string')return dateDisplay(value);
+  if(typeof value==='boolean')return value?'是':'否';
+  if(typeof value==='object')return JSON.stringify(value,null,2);
+  return String(value);
+ }
+ function changedFields(host,key,left,right){
+  for(const field of new Set([...Object.keys(left),...Object.keys(right)])){
+   if(restoreValueEqual(left[field],right[field]))continue;
+   const line=element('li',undefined,host);
+   element('strong',Object.hasOwn(restoreFieldLabels,field)?restoreFieldLabels[field]:field,line);
+   element('span','目前：'+fieldValue(key,field,left[field],left),line);
+   element('span','備份：'+fieldValue(key,field,right[field],right),line);
+  }
+ }
+ function groupList(host,key,label,pairs,sortByDate=false){
+  if(!pairs.length)return;
+  const section=element('details',undefined,host);
+  element('summary',label+'（'+pairs.length+'）',section);
+  section.addEventListener('toggle',()=>{
+   if(!section.open||section.children.length>1)return;
+   const list=element('ul',undefined,section);
+   const ordered=sortByDate?pairs.slice().sort((left,right)=>restoreDate(right[0]||right[1]).localeCompare(restoreDate(left[0]||left[1]))):pairs;
+   let shown=0;
+   const more=element('button','顯示更多',section);
+   more.type='button';more.className='secondary';
+   const batch=()=>{
+    for(const [left,right] of ordered.slice(shown,shown+40)){
+     const line=element('li',undefined,list);
+     const title=rowSummary(key,left||right,left?beforeNames:afterNames);
+     if(left&&right){
+      const entry=element('details',undefined,line);
+      element('summary',title,entry);
+      const fields=element('ul',undefined,entry);
+      fields.className='restore-fields';
+      changedFields(fields,key,left,right);
+     }else element('span',title,line);
+    }
+    shown+=40;
+    more.hidden=shown>=ordered.length;
+   };
+   more.onclick=batch;batch();
+  });
+ }
+ const form=element('form',undefined,dlg);
+ form.method='dialog';
+ const title=element('h3','覆蓋前先看差異',form);
+ title.id='restorePreviewTitle';title.tabIndex=-1;
+ element('p','備份檔：'+fileName,form);
+ const dates=element('div',undefined,form);
+ dates.className='restore-dates';
+ element('span','目前最新一筆：'+fmt(localLatest),dates);
+ element('span','備份最新一筆：'+fmt(fileLatest),dates);
+ if(fileLatest&&localLatest>fileLatest)
+  element('p','備份檔的最新紀錄比目前帳本早。',form).className='restore-warning';
+ const missingDates=missing.map(([row])=>restoreDate(row)).filter(Boolean).sort();
+ if(missing.length){
+  const earliest=missingDates[0],latest=missingDates.at(-1);
+  const range=earliest?(earliest===latest?dateDisplay(earliest):dateDisplay(earliest)+'～'+dateDisplay(latest)):'';
+  element('p','覆蓋後將失去 '+missing.length+' 筆只在目前帳本的資料'+(range?'（其中有日期的紀錄：'+range+'）':'')+'。',form).className='restore-warning';
+ }
+ if(!comparison.groups.length&&!comparison.settingsChanged)element('p','備份和目前帳本相同，不需要覆蓋。',form);
+ else element('p','這是整份還原，不會合併兩份帳本。',form);
+ for(const group of comparison.groups){
+  const {key,removed,added,changed,orderChanged}=group;
+  const block=element('details',undefined,form);
+  block.className='restore-group';
+  const labels=[removed.length?'少 '+removed.length:'',added.length?'多 '+added.length:'',
+   changed.length?'變更 '+changed.length:'',orderChanged?'順序有變':''].filter(Boolean);
+  element('summary',backupCollectionNames[key]+'：'+labels.join('、'),block);
+  groupList(block,key,'只在目前帳本，覆蓋後會消失',removed,true);
+  groupList(block,key,'只在備份檔，覆蓋後會加入',added,true);
+  groupList(block,key,'同一筆紀錄有變更',changed,true);
+  if(orderChanged){
+   const order=element('details',undefined,block);
+   element('summary','查看帳本順序',order);
+   element('p','目前：'+before.data[key].map(row=>nameOf(key,row,beforeNames)).join(' → '),order);
+   element('p','備份：'+after.data[key].map(row=>nameOf(key,row,afterNames)).join(' → '),order);
+  }
+ }
+ if(comparison.settingsChanged){
+  const block=element('details',undefined,form);
+  block.className='restore-group';
+  element('summary','首頁設定有變更',block);
+  const list=element('ul',undefined,block);
+  list.className='restore-fields';
+  changedFields(list,'settings',before.home,after.home);
+ }
+ const confirmNeeded=comparison.groups.length>0||comparison.settingsChanged;
+ const needsBackup=confirmNeeded&&accountHasData(before);
+ let check=null,apply=null,downloadStarted=false;
+ if(needsBackup){
+  const saveBackup=element('button','下載還原前備份 JSON',form);
+  saveBackup.type='button';saveBackup.className='secondary restore-download';
+  const label=element('label',undefined,form);
+  label.className='restore-check';
+  check=element('input',undefined,label);
+  check.type='checkbox';check.disabled=true;
+  element('span','我已確認還原前備份檔下載完成',label);
+  saveBackup.onclick=()=>{
+   try{
+    assertCurrent();
+    exportSnapshot(before,'_還原前');
+    downloadStarted=true;check.disabled=false;check.checked=false;apply.disabled=true;
+   }catch(error){dlg.close();alert(error.message)}
+  };
+ }
+ const actions=element('div',undefined,form);
+ actions.className='actions';
+ const cancel=element('button',confirmNeeded?'取消':'關閉',actions);
+ cancel.type='button';cancel.className='secondary';cancel.onclick=()=>dlg.close();
+ if(confirmNeeded){
+  apply=element('button','確認覆蓋',actions);
+  apply.type='submit';apply.value='replace';apply.className='primary';apply.disabled=needsBackup;
+  if(check)check.onchange=()=>{apply.disabled=!downloadStarted||!check.checked};
+ }
+ form.onsubmit=event=>{
+  if(event.submitter!==apply||!apply||(needsBackup&&(!downloadStarted||!check.checked)))event.preventDefault();
+ };
+ document.body.append(dlg);
+ dlg.showModal();title.focus();
+ return new Promise(resolve=>{
+  dlg.addEventListener('close',()=>{
+   const approved=dlg.returnValue==='replace'&&(!needsBackup||(downloadStarted&&check.checked));
+   dlg.remove();resolve(approved);
+  },{once:true});
+ });
+}
+
 document.getElementById('importJson').onchange=async event=>{
- const key=scope, file=event.target.files[0];
+ const key=scope, token=switchToken, file=event.target.files[0];
  event.target.value='';
- if(!file||!record||switching||destructiveOperation)return;
+ if(!file||!record||switching||destructiveOperation||document.getElementById('restorePreview'))return;
  try{
   const input=JSON.parse(await file.text());
-  if(key!==scope||switching||destructiveOperation)return;
+  await storageTail;
+  if(key!==scope||token!==switchToken||!record||switching||destructiveOperation||
+     document.getElementById('restorePreview')||document.querySelector('#privacyLock[open]'))return;
   const wrapped=input?.backupFormat==='personal-finance-manager';
-  if(input?.backupFormat&&(!wrapped||![1,2,3,4,5].includes(input.backupVersion))) throw Error('不支援此備份版本');
+  if(input?.backupFormat&&(!wrapped||![1,2,3,4,5].includes(input.backupVersion)))throw Error('不支援此備份版本');
   const snapshot=normalizeSnapshot(wrapped?input.data:input,wrapped?input.settings?.home:null);
-  if(!confirm('還原將取代目前帳本及首頁設定。系統會先下載目前資料的備份。確定繼續？'))return;
-  exportSnapshot(record.snapshot,'_還原前');
+  const previous=state;
+  try{
+   state=snapshot.data;
+   if(state.fxProjects.some(project=>!validFxLedger(project.id)))throw Error('備份檔的外幣帳本在歷史日期餘額不足');
+  }finally{state=previous}
+  const base=record, comparison=restoreComparison(base.snapshot,snapshot);
+  const assertCurrent=()=>{
+   if(key!==scope||token!==switchToken||switching||destructiveOperation||record?.stamp!==base.stamp||
+      document.querySelector('#privacyLock[open]'))
+    throw Error('帳本狀態已有變更，這次沒有覆蓋。請重新選擇備份檔並比對。');
+  };
+  if(!await restorePreview(base.snapshot,snapshot,comparison,file.name,assertCurrent))return;
+  await storageTail;
+  assertCurrent();
   state=snapshot.data;
   homeSettings=snapshot.home;
   importingLedger=true;
-  const saved=persistLedger();
-  importingLedger=false;
-  if(await saved)alert('已完成本機還原');
+  let saved;
+  try{saved=persistLedger(false,assertCurrent)}finally{importingLedger=false}
+  if(await saved)alert(key===guestKey?'已完成本機還原':'本機還原完成，雲端同步結果請看帳號狀態');
  }catch(error){alert('還原失敗 · '+error.message)}
 };
 
