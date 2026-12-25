@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.29</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.30</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -449,7 +449,7 @@ textarea[id$="Note"],.record-editor textarea,textarea[name="note"]{width:100%;mi
 textarea[id$="Note"]:focus,.record-editor textarea:focus,textarea[name="note"]:focus{border-color:#c99c84;box-shadow:0 0 0 3px rgba(201,156,132,.14)}
 </style>
 </head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.29 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.30 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -4249,7 +4249,7 @@ function fxRecordNote(trade,label){
 })();
 </script>
 <script src="./privacy.js"></script><script>window.tingPrivacy?.setRecovery(async()=>{const account=firebase?.auth?.currentUser;if(!account)throw Error('請先登入帳號');if(!await reauthenticateForDeletion(account))throw Error('取消驗證');});</script><script type="module">
-import { enableVaultExport } from './vault-export.js?v=3';
+import { enableVaultExport } from './vault-export.js?v=4';
 const requestedSource = new URLSearchParams(location.search).get('vaultSource') || 'fx';
 const readLedgerRows = {
   fx: date => state.fxProjects.map(project => {
@@ -4306,7 +4306,9 @@ if (Object.hasOwn(readLedgerRows, requestedSource)) enableVaultExport(requestedS
   const account = firebase?.auth?.currentUser;
   if (!account || user?.uid !== account.uid || !record || conflict || switching || loadingAccount ||
       !account.providerData.some(provider => provider.providerId === 'google.com')) return null;
-  return { uid: account.uid, verify: () => firebase.authApi.reauthenticateWithPopup(account, new firebase.authApi.GoogleAuthProvider()) };
+  const googleId = account.providerData.find(provider => provider.providerId === 'google.com')?.uid;
+  if (!/^\d{5,40}$/.test(googleId || '')) return null;
+  return { uid: account.uid, googleId, scope: switchToken, verify: () => firebase.authApi.reauthenticateWithPopup(account, new firebase.authApi.GoogleAuthProvider()) };
 }, readLedgerRows[requestedSource]);
 </script>
 </body></html>

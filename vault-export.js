@@ -10,17 +10,21 @@ export function enableVaultExport(source, getAccount, readRows) {
         /^\/little-vault\/(?:index\.html)?$/.test(opener.location.pathname);
     } catch { return false; }
   };
-  const requestKey = `little_vault_request_v2:${token}`;
-  function hasLiveRequest() {
+  const requestKey = `little_vault_request_v3:${token}`;
+  function liveRequest() {
     try {
       const request = JSON.parse(localStorage.getItem(requestKey));
-      return request?.source === source && request.date === date && request.expires > Date.now();
+      if (request?.source !== source || request.date !== date || !(request.expires > Date.now()) ||
+          !/^\d{5,40}$/.test(request.googleId || '')) return null;
+      if (vaultPath() && opener.vaultCloudLinkIdentity?.()?.googleId !== request.googleId) return null;
+      return request;
     } catch {
-      return false;
+      return null;
     }
   }
   const canUseChannel = typeof BroadcastChannel === 'function';
-  const validConnection = () => vaultPath() || canUseChannel && hasLiveRequest();
+  const validConnection = () => (vaultPath() || canUseChannel) && Boolean(liveRequest());
+  const sameAccount = (a, b) => a && b && a.uid === b.uid && a.googleId === b.googleId && a.scope === b.scope;
 
   const panel = document.createElement('section');
   panel.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,28rem);padding:12px;border:1px solid #a0b8bc;border-radius:16px;background:#fdfbf0;color:#304852;z-index:10000;box-shadow:0 4px 20px #1233';
@@ -48,14 +52,19 @@ export function enableVaultExport(source, getAccount, readRows) {
       label.textContent = '請先登入原本的 Google 帳號，等資料載入後再按一次。';
       return;
     }
+    if (account.googleId !== liveRequest()?.googleId) {
+      label.textContent = '帳號不同：請改用與小金庫相同的 Google 帳號。未讀取或傳送帳本資料。';
+      return;
+    }
+    const authorized = () => sameAccount(getAccount(), account) &&
+      validConnection() && liveRequest()?.googleId === account.googleId && !document.querySelector('#privacyLock[open]');
     button.disabled = true;
     try {
       await account.verify();
-      if (getAccount()?.uid !== account.uid || !validConnection() || document.querySelector('#privacyLock[open]')) {
-        throw new Error('帳號或視窗狀態已變更');
-      }
+      if (!authorized()) throw new Error('帳號或視窗狀態已變更');
       const rows = readRows(date);
-      const response = { type: 'vault-source-v1', source, token, date, uid: account.uid, rows };
+      if (!authorized()) throw new Error('帳號或視窗狀態已變更');
+      const response = { type: 'vault-source-v3', source, token, date, uid: account.uid, googleId: account.googleId, rows };
       if (vaultPath()) opener.postMessage(response, location.origin);
       else {
         const channel = new BroadcastChannel(requestKey);
