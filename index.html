@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亭有錢途 MY LIFE SPACE v1.24.27</title>
+<title>亭有錢途 MY LIFE SPACE v1.24.28</title>
 <meta name="description" content="個人財務與旅程管理｜亭有錢途">
 <meta property="og:type" content="website">
 <meta property="og:title" content="亭有錢途｜個人財務與旅程管理">
@@ -449,7 +449,7 @@ textarea[id$="Note"],.record-editor textarea,textarea[name="note"]{width:100%;mi
 textarea[id$="Note"]:focus,.record-editor textarea:focus,textarea[name="note"]:focus{border-color:#c99c84;box-shadow:0 0 0 3px rgba(201,156,132,.14)}
 </style>
 </head><body>
-<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.27 · CREAT BY TYC</small></div></header>
+<header><div class="header-meta"><span class="header-desc">個人財務與旅程管理</span><small>v1.24.28 · CREAT BY TYC</small></div></header>
 <datalist id="currencyChoices"><option value="TWD">新台幣</option><option value="USD">美元</option><option value="JPY">日圓</option><option value="EUR">歐元</option><option value="CNY">人民幣</option><option value="HKD">港幣</option><option value="GBP">英鎊</option><option value="AUD">澳幣</option><option value="CAD">加拿大幣</option><option value="CHF">瑞士法郎</option><option value="SGD">新加坡幣</option><option value="KRW">韓元</option><option value="NZD">紐西蘭幣</option></datalist>
 <main inert>
 <section id="overview" class="panel active">
@@ -4086,40 +4086,139 @@ function fxRecordNote(trade,label){
 (function setupInAppBack(){
  const browserHistory=window.history;
  if(!browserHistory)return;
- const recordParents={
-  fxrecords:['fx','fxFilter'], fundrecords:['fund','fundFilter'],
-  insurancerecords:['insurance','insuranceFilter'], travelrecords:['travel','teFilter']
- };
- const entryParents={fxentry:'fxprojects',fundentry:'fundprojects',insuranceentry:'insuranceprojects',travelentry:'travelprojects'};
+ const marker='myLifeSpaceBack';
  const renderPage=window.go;
+ const recordFilters={fxrecords:'fxFilter',fundrecords:'fundFilter',insurancerecords:'insuranceFilter',travelrecords:'teFilter',annual:'annualYear'};
+ const entryDraftFields={
+  fxentry:['xtAmount','xtTwd','xtDebitExcluded','xtRecipient','xtNote'],
+  fundentry:['ftUnits','ftCash','ftNote','ftExcludedPrincipal'],
+  insuranceentry:['itAmount','itActual','itNote'],
+  travelentry:['teAmount','teTwd','teCardName','teNote']
+ };
  let currentPage=document.querySelector('.panel.active')?.id||'overview';
- const hasBackEntry=()=>browserHistory.state?.myLifeSpaceBack===true;
- function ensureBackEntry(){
-  if(!hasBackEntry())browserHistory.pushState({...browserHistory.state,myLifeSpaceBack:true},'');
+ let trail=[], layers=[], removing=false, lastSwitch=switchToken, restoring=false;
+ let dirtyDialogs=new WeakSet(), dirtyPages=new Set(), dirtyHome=false;
+ const el=id=>document.getElementById(id);
+ function resetForAccount(){
+  if(lastSwitch===switchToken)return;
+  lastSwitch=switchToken;trail=[];layers=[];dirtyDialogs=new WeakSet();dirtyPages.clear();dirtyHome=false;
+ }
+ function capturePage(page){
+  const filter=el(recordFilters[page]);
+  return {page,filter:filter?.value,scroll:window.scrollY||0};
  }
  window.go=function(page){
-  const result=renderPage(page);
-  if(document.getElementById(page)?.classList.contains('panel')){
-   currentPage=page;
-   if(page!=='overview')ensureBackEntry();
+  resetForAccount();
+  if(!el(page)?.classList.contains('panel'))return;
+  if(page==='overview')trail=[];
+  else if(!restoring&&page!==currentPage){
+   const existing=trail.map(x=>x.page).lastIndexOf(page);
+   if(existing>=0)trail=trail.slice(0,existing);
+   else trail.push(capturePage(currentPage));
   }
+  const result=renderPage(page);
+  currentPage=page;
   return result;
  };
+ function visible(node){
+  if(!node||node.closest('[hidden],.hidden,details:not([open])'))return false;
+  const panel=node.closest('.panel');
+  return !panel||panel.id===currentPage;
+ }
+ function collect(){
+  resetForAccount();
+  const next=[];
+  const homeEditor=el('homeEditPanel');
+  if(currentPage==='overview'&&visible(homeEditor))next.push({key:'homeEditor',kind:'home'});
+  for(const button of document.querySelectorAll('.book-order-heading button[aria-pressed="true"]')){
+   if(visible(button))next.push({key:'order:'+button.getAttribute('onclick'),kind:'order',node:button});
+  }
+  for(const node of document.querySelectorAll('details[open]')){
+   if(!visible(node)||node.closest('dialog'))continue;
+   const key=node.id?'details:'+node.id:node;
+   next.push({key,kind:'details',node});
+  }
+  for(const node of document.querySelectorAll('dialog[open]'))next.push({key:node,kind:'dialog',node});
+  const map=new Map(next.map(layer=>[layer.key,layer]));
+  const existing=layers.filter(layer=>map.has(layer.key)).map(layer=>map.get(layer.key));
+  const known=new Set(existing.map(layer=>layer.key));
+  layers=existing.concat(next.filter(layer=>!known.has(layer.key)));
+  return layers;
+ }
+ function arm(){
+  if(removing)return;
+  const active=collect().length>0||currentPage!=='overview';
+  const marked=browserHistory.state?.[marker]===true;
+  if(active&&!marked){
+   try{browserHistory.pushState({...browserHistory.state,[marker]:true},'');}catch{}
+  }else if(!active&&marked){
+   removing=true;browserHistory.back();
+  }
+ }
+ function returnPage(){
+  const fields=entryDraftFields[currentPage];
+  if(fields&&dirtyPages.has(currentPage)&&fields.some(id=>el(id)?.value?.trim())&&
+    !confirm('這一頁還有未儲存的紀錄，確定要返回上一頁？'))return;
+  const prev=trail.pop()||{page:'overview',scroll:0};
+  restoring=true;
+  try{
+   const filter=el(recordFilters[prev.page]);
+   if(filter&&prev.filter!==undefined&&[...filter.options].some(o=>o.value===prev.filter))filter.value=prev.filter;
+   window.go(prev.page);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo({top:prev.scroll,left:0,behavior:'instant'})));
+  }finally{restoring=false;}
+ }
+ function closeTop(){
+  const active=collect();
+  const privacy=active.find(x=>x.node?.id==='privacyLock');
+  const authentication=[...active].reverse().find(x=>x.node?.dataset?.privacyAuth==='1');
+  const top=(privacy?(authentication||privacy):[...active].reverse().find(x=>x.kind==='dialog'))||active.at(-1);
+  if(!top){if(currentPage!=='overview')returnPage();return;}
+  if(top.kind==='dialog'){
+   const d=top.node;
+   if(d.dispatchEvent(new Event('cancel',{cancelable:true}))&&d.open)d.close('cancel');
+  }else if(top.kind==='home'){
+   if(dirtyHome&&!confirm('首頁文字尚未儲存，確定要返回？'))return;
+   el('cancelHomeEdit').click();dirtyHome=false;
+  }else if(top.kind==='order'){
+   top.node.click();
+  }else{
+   top.node.open=false;
+   top.node.querySelector('summary')?.focus({preventScroll:true});
+  }
+ }
+ function noteInput(event){
+  const d=event.target.closest?.('dialog[open]');
+  if(d&&d.id!=='privacyLock'&&d.dataset.privacyAuth!=='1')dirtyDialogs.add(d);
+  if(event.target.closest?.('#homeEditPanel'))dirtyHome=true;
+  const panel=event.target.closest?.('.panel');
+  if(panel&&entryDraftFields[panel.id])dirtyPages.add(panel.id);
+ }
+ document.addEventListener('input',noteInput,true);
+ document.addEventListener('change',noteInput,true);
+ document.addEventListener('cancel',event=>{
+  const d=event.target;
+  if(d.tagName!=='DIALOG'||d.id==='privacyLock'||d.dataset.privacyAuth==='1')return;
+  const detail=[...d.querySelectorAll('details[open]')].filter(visible).at(-1);
+  if(detail){event.preventDefault();detail.open=false;return;}
+  if(d.querySelector('button[type="submit"]:disabled')){event.preventDefault();return;}
+  if(dirtyDialogs.has(d)&&!confirm('尚有未儲存的內容，確定要返回？'))event.preventDefault();
+ },true);
+ document.addEventListener('close',event=>{
+  if(event.target.tagName==='DIALOG'&&!event.target.open)dirtyDialogs.delete(event.target);
+  arm();
+ },true);
  window.addEventListener('popstate',()=>{
-  if(hasBackEntry())return;
-  const modal=Array.from(document.querySelectorAll('dialog[open]')).at(-1);
-  if(modal){
-   ensureBackEntry();
-   if(modal.id!=='privacyLock')modal.close();
-   return;
-  }
-  const parent=recordParents[currentPage];
-  if(parent){
-   window.returnToSelectedBook(...parent);
-  }else if(currentPage!=='overview'){
-   window.go(entryParents[currentPage]||'overview');
-  }
+  if(removing){removing=false;arm();return;}
+  if(collect().length||currentPage!=='overview')closeTop();
+  arm();
  });
+ new MutationObserver(records=>{
+  if(records.some(r=>r.target.id==='homeEditPanel'&&r.target.classList.contains('hidden')))dirtyHome=false;
+  arm();
+ }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','aria-pressed']});
+ window.addEventListener('pageshow',arm);
+ arm();
 })();
 </script>
 <script src="./privacy.js"></script><script>window.tingPrivacy?.setRecovery(async()=>{const account=firebase?.auth?.currentUser;if(!account)throw Error('請先登入帳號');if(!await reauthenticateForDeletion(account))throw Error('取消驗證');});</script><script type="module">
